@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { registerAndLogin } from "./helpers/auth";
 import { useTestApp } from "./helpers/test-app";
