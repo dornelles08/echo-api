@@ -114,15 +114,15 @@ describe("POST /files/upload", () => {
 
     await e2eSql()`UPDATE users SET plan_id = (SELECT id FROM plans WHERE name = 'Pro') WHERE id = ${userId}`;
 
+    // Conteúdo não é mídia válida: ffprobe não consegue sondar, retorna 400
+    // (T5.2: duração inválida é rejeitada com erro claro).
     const response = await uploadFile(app, user.token, {
       filename: "video.mp4",
       contentType: "video/mp4",
-      // Not a valid mp4: ffprobe fails, duration is treated as 0 (0 minutes),
-      // which is allowed by the quota check.
       data: Buffer.from("fake video content"),
     });
 
-    expect(response.statusCode).toBe(201);
+    expect(response.statusCode).toBe(400);
   });
 
   it("returns 402 when the monthly minutes quota is exhausted", async () => {
@@ -146,7 +146,7 @@ describe("POST /files/upload", () => {
     });
   });
 
-  it("accepts a file with unreadable content as duration 0", async () => {
+  it("rejects a file with unreadable content with 400 (invalid duration)", async () => {
     const user = await registerAndLogin(app);
 
     const response = await uploadFile(app, user.token, {
@@ -155,9 +155,11 @@ describe("POST /files/upload", () => {
       data: Buffer.from("this is definitely not an mp3"),
     });
 
-    expect(response.statusCode).toBe(201);
-
-    const body = response.json() as { duration: number };
-    expect(body.duration).toBe(0);
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({
+      statusCode: 400,
+      error: expect.any(String),
+      message: expect.any(String),
+    });
   });
 });

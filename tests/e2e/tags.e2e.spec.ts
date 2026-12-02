@@ -1,12 +1,39 @@
 import { describe, expect, it } from "vitest";
 
 import { registerAndLogin } from "./helpers/auth";
+import { makeWavBuffer, multipartFilePayload } from "./helpers/multipart";
 import { useTestApp } from "./helpers/test-app";
+
+async function uploadFile(
+  app: any,
+  token: string,
+  { filename, contentType, data }: { filename: string; contentType: string; data: Buffer },
+) {
+  const { payload, headers } = multipartFilePayload({ filename, contentType, data });
+
+  return app.inject({
+    method: "POST",
+    url: "/files/upload",
+    headers: { authorization: `Bearer ${token}`, ...headers },
+    payload,
+  });
+}
 
 describe("GET /tags", () => {
   const app = useTestApp();
 
   async function createMedia(token: string, tags: string[]) {
+    // T5.3: POST /medias exige uploadId válido. Faz upload primeiro.
+    const uploadResponse = await uploadFile(app, token, {
+      filename: "audio.mp3",
+      contentType: "audio/mpeg",
+      data: makeWavBuffer(1),
+    });
+    const { uploadId, key } = uploadResponse.json() as {
+      uploadId: string;
+      key: string;
+    };
+
     const response = await app.inject({
       method: "POST",
       url: "/medias",
@@ -14,10 +41,12 @@ describe("GET /tags", () => {
       payload: {
         filename: "audio.mp3",
         url: "http://example.com/audio.mp3",
+        storageKey: key,
         type: "audio",
         language: "pt-BR",
         duration: 10,
         tags,
+        uploadId,
       },
     });
 

@@ -2,15 +2,42 @@ import { describe, expect, it } from "vitest";
 
 import { registerAndLogin, type TestUser } from "./helpers/auth";
 import { queueJobs } from "./helpers/memory-queue";
+import { makeWavBuffer, multipartFilePayload } from "./helpers/multipart";
 import type { TestApp } from "./helpers/test-app";
 import { useTestApp } from "./helpers/test-app";
 import { markMediaAsTranscribed } from "./helpers/test-db";
+
+async function uploadFile(
+  app: TestApp,
+  token: string,
+  { filename, contentType, data }: { filename: string; contentType: string; data: Buffer },
+) {
+  const { payload, headers } = multipartFilePayload({ filename, contentType, data });
+
+  return app.inject({
+    method: "POST",
+    url: "/files/upload",
+    headers: { authorization: `Bearer ${token}`, ...headers },
+    payload,
+  });
+}
 
 async function createMedia(
   app: TestApp,
   user: TestUser,
   overrides: Record<string, unknown> = {},
 ): Promise<{ mediaId: string }> {
+  // T5.3: POST /medias exige uploadId válido. Faz upload primeiro.
+  const uploadResponse = await uploadFile(app, user.token, {
+    filename: "audio.mp3",
+    contentType: "audio/mpeg",
+    data: makeWavBuffer(1),
+  });
+  const { uploadId, key } = uploadResponse.json() as {
+    uploadId: string;
+    key: string;
+  };
+
   const response = await app.inject({
     method: "POST",
     url: "/medias",
@@ -18,10 +45,11 @@ async function createMedia(
     payload: {
       filename: "audio.mp3",
       url: "http://example.com/audio.mp3",
-      storageKey: "storage-key-1",
+      storageKey: key,
       type: "audio",
       language: "pt-BR",
       duration: 10,
+      uploadId,
       ...overrides,
     },
   });
@@ -36,6 +64,14 @@ describe("POST /medias", () => {
   it("creates a media and returns 201 with the mediaId", async () => {
     const user = await registerAndLogin(app);
 
+    // T5.3: precisa de uploadId válido.
+    const uploadResponse = await uploadFile(app, user.token, {
+      filename: "audio.mp3",
+      contentType: "audio/mpeg",
+      data: makeWavBuffer(1),
+    });
+    const { uploadId, key } = uploadResponse.json() as { uploadId: string; key: string };
+
     const response = await app.inject({
       method: "POST",
       url: "/medias",
@@ -43,9 +79,11 @@ describe("POST /medias", () => {
       payload: {
         filename: "audio.mp3",
         url: "http://example.com/audio.mp3",
+        storageKey: key,
         type: "audio",
         language: "pt-BR",
         duration: 10,
+        uploadId,
       },
     });
 

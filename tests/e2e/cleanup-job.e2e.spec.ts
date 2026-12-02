@@ -39,7 +39,7 @@ async function uploadWavAndCreateMedia(app: TestApp, token: string) {
 
   expect(uploadResponse.statusCode).toBe(201);
 
-  const uploaded = uploadResponse.json() as { url: string; key: string };
+  const uploaded = uploadResponse.json() as { url: string; key: string; uploadId: string };
 
   const createResponse = await app.inject({
     method: "POST",
@@ -52,6 +52,7 @@ async function uploadWavAndCreateMedia(app: TestApp, token: string) {
       type: "audio",
       language: "pt-BR",
       duration: 1,
+      uploadId: uploaded.uploadId,
     },
   });
 
