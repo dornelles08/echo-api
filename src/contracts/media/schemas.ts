@@ -9,6 +9,8 @@ export const createMediaSchema = z.object({
   duration: z.number().min(0),
   prompt: z.string().optional(),
   tags: z.string().array().optional(),
+  // ID do upload válido (obrigatório a partir da T5.3). Fecha o bypass de quota.
+  uploadId: z.string().uuid(),
 });
 
 export type CreateMediaInput = z.infer<typeof createMediaSchema>;

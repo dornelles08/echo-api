@@ -27,40 +27,38 @@ describe("UploadRepository (in-memory)", () => {
   it("should consume upload by user id", async () => {
     const repo = new InMemoryUploadRepository();
 
-    await repo.create(
-      Upload.create({
-        userId: "user-1",
-        storageKey: "uploads/abc123",
-        filename: "audio.mp3",
-        type: "audio",
-        durationSeconds: 120,
-      }),
-    );
+    const upload = Upload.create({
+      userId: "user-1",
+      storageKey: "uploads/abc123",
+      filename: "audio.mp3",
+      type: "audio",
+      durationSeconds: 120,
+    });
+    await repo.create(upload);
 
-    const consumed = await repo.consumeByUserId("uploads/abc123", "user-1");
+    const consumed = await repo.consumeByUploadId(upload.id, "user-1");
 
     expect(consumed).not.toBeNull();
     expect(consumed?.consumedAt).not.toBeNull();
 
     // Should not be consumable again
-    const again = await repo.consumeByUserId("uploads/abc123", "user-1");
+    const again = await repo.consumeByUploadId(upload.id, "user-1");
     expect(again).toBeNull();
   });
 
   it("should not consume upload for wrong user", async () => {
     const repo = new InMemoryUploadRepository();
 
-    await repo.create(
-      Upload.create({
-        userId: "user-1",
-        storageKey: "uploads/abc123",
-        filename: "audio.mp3",
-        type: "audio",
-        durationSeconds: 120,
-      }),
-    );
+    const upload = Upload.create({
+      userId: "user-1",
+      storageKey: "uploads/abc123",
+      filename: "audio.mp3",
+      type: "audio",
+      durationSeconds: 120,
+    });
+    await repo.create(upload);
 
-    const consumed = await repo.consumeByUserId("uploads/abc123", "user-2");
+    const consumed = await repo.consumeByUploadId(upload.id, "user-2");
 
     expect(consumed).toBeNull();
   });
@@ -68,24 +66,22 @@ describe("UploadRepository (in-memory)", () => {
   it("should list unconsumed uploads by user", async () => {
     const repo = new InMemoryUploadRepository();
 
-    await repo.create(
-      Upload.create({
-        userId: "user-1",
-        storageKey: "uploads/a",
-        filename: "a.mp3",
-        type: "audio",
-        durationSeconds: 60,
-      }),
-    );
-    await repo.create(
-      Upload.create({
-        userId: "user-1",
-        storageKey: "uploads/b",
-        filename: "b.mp3",
-        type: "audio",
-        durationSeconds: 60,
-      }),
-    );
+    const uploadA = Upload.create({
+      userId: "user-1",
+      storageKey: "uploads/a",
+      filename: "a.mp3",
+      type: "audio",
+      durationSeconds: 60,
+    });
+    const uploadB = Upload.create({
+      userId: "user-1",
+      storageKey: "uploads/b",
+      filename: "b.mp3",
+      type: "audio",
+      durationSeconds: 60,
+    });
+    await repo.create(uploadA);
+    await repo.create(uploadB);
     await repo.create(
       Upload.create({
         userId: "user-2",
@@ -97,7 +93,7 @@ describe("UploadRepository (in-memory)", () => {
     );
 
     // Consume one
-    await repo.consumeByUserId("uploads/a", "user-1");
+    await repo.consumeByUploadId(uploadA.id, "user-1");
 
     const unconsumed = await repo.findUnconsumedByUserId("user-1");
 

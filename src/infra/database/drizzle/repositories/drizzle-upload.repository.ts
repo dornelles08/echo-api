@@ -11,6 +11,32 @@ export class DrizzleUploadRepository implements UploadRepository {
     await db.insert(uploads).values(UploadMapper.toPersistence(upload));
   }
 
+  async createAndGetId(input: {
+    userId: string;
+    storageKey: string;
+    filename: string;
+    type: "audio" | "video";
+    durationSeconds: number;
+  }): Promise<string> {
+    const [row] = await db
+      .insert(uploads)
+      .values({
+        userId: input.userId,
+        storageKey: input.storageKey,
+        filename: input.filename,
+        type: input.type,
+        durationSeconds: input.durationSeconds,
+        createdAt: new Date(),
+      })
+      .returning({ id: uploads.id });
+
+    if (!row) {
+      throw new Error("Failed to create upload record");
+    }
+
+    return row.id;
+  }
+
   async findByStorageKey(storageKey: string): Promise<Upload | null> {
     const [row] = await db
       .select()
@@ -21,32 +47,32 @@ export class DrizzleUploadRepository implements UploadRepository {
     return row ? UploadMapper.toDomain(row) : null;
   }
 
-  async consumeByUserId(
-    storageKey: string,
-    userId: string,
-  ): Promise<Upload | null> {
-    const existing = await this.findByStorageKey(storageKey);
+  async findById(id: string): Promise<Upload | null> {
+    const [row] = await db
+      .select()
+      .from(uploads)
+      .where(eq(uploads.id, id))
+      .limit(1);
+
+    return row ? UploadMapper.toDomain(row) : null;
+  }
+
+  async consumeByUploadId(uploadId: string, userId: string): Promise<Upload | null> {
+    const existing = await this.findById(uploadId);
 
     if (!existing || existing.userId !== userId || existing.consumedAt) {
       return null;
     }
 
-    await db
+    const [updatedRow] = await db
       .update(uploads)
       .set({ consumedAt: new Date() })
       .where(
-        and(eq(uploads.storageKey, storageKey), isNull(uploads.consumedAt)),
-      );
-
-    const updatedRow = await db
-      .update(uploads)
-      .set({ consumedAt: new Date() })
-      .where(
-        and(eq(uploads.storageKey, storageKey), isNull(uploads.consumedAt)),
+        and(eq(uploads.id, uploadId), isNull(uploads.consumedAt)),
       )
       .returning();
 
-    return updatedRow[0] ? UploadMapper.toDomain(updatedRow[0]) : null;
+    return updatedRow ? UploadMapper.toDomain(updatedRow) : null;
   }
 
   async findUnconsumedByUserId(userId: string): Promise<Upload[]> {

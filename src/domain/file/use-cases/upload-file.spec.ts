@@ -60,7 +60,7 @@ describe("Upload File", () => {
     const user = makeUserFactory({ planId: plan.id });
     await inMemoryUserRepository.create(user);
 
-    const fileBuffer = Buffer.from("test file content");
+    const fileBuffer = makeWavBuffer(10);
     const fileName = "test-file.mp3";
 
     const result = await sut.execute({
@@ -80,7 +80,7 @@ describe("Upload File", () => {
   });
 
   it("should not allow upload if user does not exist", async () => {
-    const fileBuffer = Buffer.from("test file content");
+    const fileBuffer = makeWavBuffer(10);
     const fileName = "test-file.mp3";
 
     const result = await sut.execute({
@@ -103,7 +103,7 @@ describe("Upload File", () => {
     const user = makeUserFactory({ planId: plan.id });
     await inMemoryUserRepository.create(user);
 
-    const fileBuffer = Buffer.from("test video content");
+    const fileBuffer = makeWavBuffer(10);
     const fileName = "test-video.mp4";
 
     const result = await sut.execute({
@@ -129,7 +129,7 @@ describe("Upload File", () => {
     const counter = await inMemoryUsageCounterRepository.getOrCreate(user.id);
     counter.addMinutes(6);
 
-    const fileBuffer = Buffer.from("test file content");
+    const fileBuffer = makeWavBuffer(10);
     const fileName = "new-file.mp3";
 
     const result = await sut.execute({
@@ -152,7 +152,7 @@ describe("Upload File", () => {
     const user = makeUserFactory({ planId: plan.id });
     await inMemoryUserRepository.create(user);
 
-    const fileBuffer = Buffer.from("test audio content");
+    const fileBuffer = makeWavBuffer(10);
     const fileName = "test-audio.mp3";
 
     const result = await sut.execute({
@@ -221,7 +221,7 @@ describe("Upload File", () => {
 
     const result = await sut.execute({
       userId: user.id,
-      content: Buffer.from("test file content"),
+      content: makeWavBuffer(10),
       filename: "stored-file.mp3",
     });
 

@@ -45,11 +45,17 @@ export class RetryTranscriptionUseCase {
       );
     }
 
-    // Se já esgotou as tentativas, reembolsa os minutos debitados e retorna erro.
+    // Se já esgotou as tentativas, reembolsa os minutos debitados (idempotente:
+    // só reembolsa se ainda não houver usageRefundedAt na mídia).
     if (media.transcriptionAttempts >= MAX_TRANSCRIPTION_ATTEMPTS) {
-      // Reembolsa os minutos que foram debitados no upload (não foram entregues ao cliente).
-      const minutes = Math.ceil(media.duration / 60);
-      await this.usageCounterRepository.decrement(userId, minutes);
+      // Reembolsa apenas se ainda não foi reembolsado (evita estorno duplo em retry).
+      if (!media.usageRefundedAt) {
+        const minutes = Math.ceil(media.duration / 60);
+        await this.usageCounterRepository.decrement(userId, minutes);
+
+        media.usageRefundedAt = new Date();
+        await this.mediaRepository.save(media);
+      }
 
       return left(new TranscriptionAttemptsExceededError());
     }

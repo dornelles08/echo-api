@@ -9,6 +9,7 @@ import { pipeline } from "node:stream/promises";
 
 import { type Either, left, right } from "../../either";
 import { EntityNotFoundError } from "../../errors/entity-not-found.error";
+import { InvalidMediaDurationError } from "../../errors/invalid-media-duration.error";
 import { PlanLimitExceededError } from "../../errors/plan-limit-exceeded.error";
 import { UnknowError } from "../../errors/unknow.error";
 import { VideoNotAllowedError } from "../../errors/video-not-allowed.error";
@@ -237,13 +238,26 @@ export class UploadFileUseCase {
         return left(new VideoNotAllowedError());
       }
 
-      const usageCounter = await this.usageCounterRepository.getOrCreate(userId);
+      const usageCounter = await this.usageCounterRepository.getOrCreate(
+        userId,
+        user.cycleStart,
+        user.cycleEnd,
+      );
       const remainingMinutes = user.plan.monthlyMinutesLimit - usageCounter.minutesUsed;
 
       // Mede a duração. Para streams, reusa o temp file já gravado para não
       // ler o stream duas vezes. Para buffers, grava um temp file temporário
       // interno dentro do getMediaDurationSeconds.
       const durationSeconds = await getMediaDurationSeconds(content, tempFilePath ?? undefined);
+
+      // Rejeita duração inválida (arquivo corrompido ou ffprobe não conseguiu sondar).
+      if (durationSeconds <= 0) {
+        if (tempFilePath) {
+          await rm(tempFilePath, { recursive: true, force: true }).catch(() => {});
+        }
+        return left(new InvalidMediaDurationError());
+      }
+
       const durationMinutes = Math.ceil(durationSeconds / 60);
 
       if (durationMinutes > remainingMinutes) {
@@ -275,8 +289,20 @@ export class UploadFileUseCase {
         key: stored.key,
       });
 
-      // Debita os minutos do plano após o upload bem-sucedido.
-      await this.usageCounterRepository.increment(usageCounter.id, durationMinutes);
+      // Reserva os minutos de forma atômica (check + increment em transação com
+      // FOR UPDATE). Evita corrida entre múltiplos uploads concorrentes.
+      const reserved = await this.usageCounterRepository.reserveMinutes(
+        userId,
+        durationMinutes,
+        user.cycleStart,
+        user.cycleEnd,
+      );
+
+      if (!reserved) {
+        return left(
+          new UnknowError(new Error("Falha ao reservar minutos de uso.")),
+        );
+      }
 
       return right({ file, duration: durationSeconds });
     } catch (error) {

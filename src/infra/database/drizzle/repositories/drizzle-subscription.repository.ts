@@ -17,6 +17,16 @@ export class DrizzleSubscriptionRepository implements SubscriptionRepository {
     return rows.map(SubscriptionMapper.toDomain);
   }
 
+  async findById(id: string): Promise<Subscription | null> {
+    const [row] = await db
+      .select()
+      .from(subscriptions)
+      .where(eq(subscriptions.id, id))
+      .limit(1);
+
+    return row ? SubscriptionMapper.toDomain(row) : null;
+  }
+
   async findByProviderSubscriptionId(
     providerSubscriptionId: string,
   ): Promise<Subscription | null> {
@@ -51,6 +61,45 @@ export class DrizzleSubscriptionRepository implements SubscriptionRepository {
       .limit(1);
 
     return row ? SubscriptionMapper.toDomain(row) : null;
+  }
+
+  async findPastDueSinceBefore(before: Date): Promise<Subscription[]> {
+    const rows = await db
+      .select()
+      .from(subscriptions)
+      .where(
+        and(
+          eq(subscriptions.status, "PAST_DUE"),
+          // pastDueSince é armazenado como timestamp; comparamos com o limite.
+          // Usamos lt (menor que) para pastDueSince antes da data de corte.
+          // pastDueSince pode ser null; apenas PAST_DUE com preenchido.
+        ),
+      );
+
+    // Filtrar no JS pois pastDueSince pode estar armazenado de forma variável
+    // e precisamos comparar com a data de corte.
+    return rows
+      .map(SubscriptionMapper.toDomain)
+      .filter(
+        (s) =>
+          s.pastDueSince !== undefined &&
+          s.pastDueSince !== null &&
+          s.pastDueSince < before,
+      );
+  }
+
+  async findByStatus(statuses: string[]): Promise<Subscription[]> {
+    if (statuses.length === 0) {
+      return [];
+    }
+
+    const rows = await db
+      .select()
+      .from(subscriptions)
+      .where(inArray(subscriptions.status, statuses))
+      .orderBy(subscriptions.createdAt);
+
+    return rows.map(SubscriptionMapper.toDomain);
   }
 
   async create(subscription: Subscription): Promise<void> {

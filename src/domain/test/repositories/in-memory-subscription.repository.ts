@@ -17,6 +17,10 @@ export class InMemorySubscriptionRepository implements SubscriptionRepository {
     return this.items.filter((s) => s.userId === userId);
   }
 
+  async findById(id: string): Promise<Subscription | null> {
+    return this.items.find((s) => s.id === id) || null;
+  }
+
   async findByProviderSubscriptionId(providerSubscriptionId: string): Promise<Subscription | null> {
     return this.items.find((s) => s.providerSubscriptionId === providerSubscriptionId) || null;
   }
@@ -25,6 +29,20 @@ export class InMemorySubscriptionRepository implements SubscriptionRepository {
     const live = this.items.filter((s) => s.userId === userId && LIVE_STATUSES.includes(s.status));
 
     return live[0] ?? null;
+  }
+
+  async findPastDueSinceBefore(before: Date): Promise<Subscription[]> {
+    return this.items.filter(
+      (s) =>
+        s.status === "PAST_DUE" &&
+        s.pastDueSince !== null &&
+        s.pastDueSince !== undefined &&
+        s.pastDueSince < before,
+    );
+  }
+
+  async findByStatus(statuses: string[]): Promise<Subscription[]> {
+    return this.items.filter((s) => statuses.includes(s.status));
   }
 
   async create(subscription: Subscription): Promise<void> {

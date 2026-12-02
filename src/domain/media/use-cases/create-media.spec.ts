@@ -1,17 +1,46 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { InMemoryMediaRepository, MemoryQueueService } from "../../test";
+import { InMemoryPlanRepository } from "../../test/repositories/in-memory-plan.repository";
+import { InMemoryUserRepository } from "../../test/repositories/in-memory-user.repository";
+import { makePlanFactory } from "../../test/factories/make-plan";
 import { CreateMediaUseCase } from "./create-media";
 
 let inMemoryMediaRepository: InMemoryMediaRepository;
 let memoryQueueService: MemoryQueueService;
+let inMemoryPlanRepository: InMemoryPlanRepository;
+let inMemoryUserRepository: InMemoryUserRepository;
 let sut: CreateMediaUseCase;
 
 describe("Create Media", () => {
   beforeEach(() => {
     inMemoryMediaRepository = new InMemoryMediaRepository();
     memoryQueueService = new MemoryQueueService();
-    sut = new CreateMediaUseCase(inMemoryMediaRepository, memoryQueueService);
+    inMemoryPlanRepository = new InMemoryPlanRepository();
+    inMemoryPlanRepository.items.push(
+      makePlanFactory(
+        { monthlyMinutesLimit: 30, videoRetentionDays: 0, audioRetentionDays: 7 },
+        "plan-1",
+      ),
+    );
+    inMemoryUserRepository = new InMemoryUserRepository(
+      inMemoryPlanRepository,
+    );
+    // Registra um usuário com o plano.
+    inMemoryUserRepository.items.push({
+      id: "user-123",
+      name: "Test User",
+      email: "user@example.com",
+      planId: "plan-1",
+      passwordHash: "hash",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as any);
+    sut = new CreateMediaUseCase(
+      inMemoryMediaRepository,
+      memoryQueueService,
+      inMemoryUserRepository,
+    );
   });
 
   it("should be able to create a media type video", async () => {
@@ -24,6 +53,7 @@ describe("Create Media", () => {
       prompt: "A test video",
       tags: ["test", "video"],
       userId: "user-123",
+      uploadId: "upload-1",
     });
 
     expect(result.isRight()).toBe(true);
@@ -50,6 +80,7 @@ describe("Create Media", () => {
       prompt: "A test audio",
       tags: ["test", "audio"],
       userId: "user-123",
+      uploadId: "upload-1",
     });
 
     expect(result.isRight()).toBe(true);
@@ -75,6 +106,7 @@ describe("Create Media", () => {
       language: "pt-BR",
       duration: 10,
       userId: "user-123",
+      uploadId: "upload-1",
     });
 
     expect(result.isRight()).toBe(true);
@@ -94,6 +126,7 @@ describe("Create Media", () => {
       language: "pt-BR",
       duration: 10,
       userId: "user-123",
+      uploadId: "upload-1",
     });
 
     expect(result.isRight()).toBe(true);
@@ -111,6 +144,7 @@ describe("Create Media", () => {
       language: "pt-BR",
       duration: 10,
       userId: "user-123",
+      uploadId: "upload-1",
     });
 
     expect(result.isRight()).toBe(true);

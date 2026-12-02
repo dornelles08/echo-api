@@ -1,7 +1,11 @@
 import type { UsageCounter } from "../entities/UsageCounter";
 
 export interface UsageCounterRepository {
-  getOrCreate(userId: string): Promise<UsageCounter>;
+  getOrCreate(
+    userId: string,
+    cycleStart?: Date,
+    cycleEnd?: Date,
+  ): Promise<UsageCounter>;
   increment(id: string, minutes: number): Promise<void>;
   findByUserId(userId: string): Promise<UsageCounter | null>;
   /**
@@ -9,7 +13,12 @@ export interface UsageCounterRepository {
    * SELECT FOR UPDATE). Retorna true se houve minutos suficientes, false caso
    * contrário.
    */
-  reserveMinutes(userId: string, minutes: number): Promise<boolean>;
+  reserveMinutes(
+    userId: string,
+    minutes: number,
+    cycleStart?: Date,
+    cycleEnd?: Date,
+  ): Promise<boolean>;
   /**
    * Devolve minutos ao counter do usuário (reembolso). Não decrementa abaixo de zero.
    */

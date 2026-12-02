@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Upload } from "../../file/entities/Upload";
 import type { UploadRepository } from "../../file/repositories/upload.repository";
 
@@ -8,13 +9,40 @@ export class InMemoryUploadRepository implements UploadRepository {
     this.items.push(upload);
   }
 
+  async createAndGetId(input: {
+    userId: string;
+    storageKey: string;
+    filename: string;
+    type: "audio" | "video";
+    durationSeconds: number;
+  }): Promise<string> {
+    const id = randomUUID();
+    const upload = Upload.create(
+      {
+        userId: input.userId,
+        storageKey: input.storageKey,
+        filename: input.filename,
+        type: input.type,
+        durationSeconds: input.durationSeconds,
+        createdAt: new Date(),
+      },
+      id,
+    );
+    this.items.push(upload);
+    return id;
+  }
+
   async findByStorageKey(storageKey: string): Promise<Upload | null> {
     return this.items.find((u) => u.storageKey === storageKey) || null;
   }
 
-  async consumeByUserId(storageKey: string, userId: string): Promise<Upload | null> {
+  async findById(id: string): Promise<Upload | null> {
+    return this.items.find((u) => u.id === id) || null;
+  }
+
+  async consumeByUploadId(uploadId: string, userId: string): Promise<Upload | null> {
     const index = this.items.findIndex(
-      (u) => u.storageKey === storageKey && u.userId === userId && !u.consumedAt,
+      (u) => u.id === uploadId && u.userId === userId && !u.consumedAt,
     );
 
     if (index === -1) {

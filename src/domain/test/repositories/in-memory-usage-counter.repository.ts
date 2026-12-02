@@ -4,13 +4,23 @@ import { UsageCounter } from "../../usage";
 export class InMemoryUsageCounterRepository implements UsageCounterRepository {
   private counters: Map<string, UsageCounter> = new Map();
 
-  async getOrCreate(userId: string): Promise<UsageCounter> {
+  async getOrCreate(
+    userId: string,
+    cycleStart?: Date,
+    cycleEnd?: Date,
+  ): Promise<UsageCounter> {
     let counter = this.counters.get(userId);
+
+    const resolvedCycleStart =
+      cycleStart ?? UsageCounter.getCurrentCycleDates().cycleStart;
+    const resolvedCycleEnd =
+      cycleEnd ?? UsageCounter.getCurrentCycleDates().cycleEnd;
 
     if (!counter || counter.isExpired()) {
       counter = UsageCounter.create({
         userId,
-        ...UsageCounter.getCurrentCycleDates(),
+        cycleStart: resolvedCycleStart,
+        cycleEnd: resolvedCycleEnd,
         minutesUsed: 0,
       });
       this.counters.set(userId, counter);
@@ -28,8 +38,13 @@ export class InMemoryUsageCounterRepository implements UsageCounterRepository {
     }
   }
 
-  async reserveMinutes(userId: string, minutes: number): Promise<boolean> {
-    const counter = await this.getOrCreate(userId);
+  async reserveMinutes(
+    userId: string,
+    minutes: number,
+    cycleStart?: Date,
+    cycleEnd?: Date,
+  ): Promise<boolean> {
+    const counter = await this.getOrCreate(userId, cycleStart, cycleEnd);
     counter.addMinutes(minutes);
     return true;
   }

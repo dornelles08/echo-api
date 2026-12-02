@@ -62,9 +62,17 @@ export class UsageCounter extends Entity<UsageCounterProps> {
   }
 
   static getCurrentCycleDates(): { cycleStart: Date; cycleEnd: Date } {
+    // Ciclo civil (mês civil) usado para o plano Free e quando não há assinatura ativa.
     const now = new Date();
     const cycleStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
     const cycleEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
     return { cycleStart, cycleEnd };
+  }
+
+  resetCycle(cycleStart: Date, cycleEnd: Date): void {
+    this.props.cycleStart = cycleStart;
+    this.props.cycleEnd = cycleEnd;
+    this.props.minutesUsed = 0;
+    this.props.updatedAt = new Date();
   }
 }

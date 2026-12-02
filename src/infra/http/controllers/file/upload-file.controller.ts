@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 
 import { makeUploadFileUseCase } from "../../../factories/file/upload-file.factory";
 import { handleUseCaseError } from "../../handlers/handle-use-case-error";
+import { makeUploadRepository } from "../../../factories/file/upload.repository.factory";
 
 const ALLOWED_MIME_TYPES = [
   "audio/mpeg",
@@ -89,10 +90,22 @@ export async function uploadFile(request: FastifyRequest, reply: FastifyReply) {
 
   const { file, duration } = result.value;
 
+  // Registra o upload para permitir rastreamento e consumo posterior em
+  // POST /medias (fechando o bypass de quota).
+  const uploadRepository = makeUploadRepository();
+  const uploadId = await uploadRepository.createAndGetId({
+    userId,
+    storageKey: file.key,
+    filename: file.name,
+    type: data.mimetype?.startsWith("video/") ? "video" : "audio",
+    durationSeconds: Math.ceil(duration),
+  });
+
   return reply.status(201).send({
     url: file.url,
     key: file.key,
     filename: file.name,
     duration,
+    uploadId,
   });
 }

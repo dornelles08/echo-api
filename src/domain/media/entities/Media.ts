@@ -19,6 +19,12 @@ export interface MediaProps {
   status?: Status;
   tags?: string[];
   usageDebitedAt?: Date;
+  /** ID do upload que originou esta mídia (T5.3). */
+  uploadId?: string;
+  /** Dias de retenção da mídia, snapshot do plano na criação (T5.5). */
+  retentionDays?: number;
+  /** Timestamp do reembolso de minutos (T5.4). Previne reembolso duplo em retry. */
+  usageRefundedAt?: Date;
   userId: string;
   createdAt?: Date;
   updatedAt?: Date;
@@ -87,6 +93,23 @@ export class Media extends Entity<MediaProps> {
 
   get usageDebitedAt() {
     return this.props.usageDebitedAt;
+  }
+
+  get uploadId() {
+    return this.props.uploadId;
+  }
+
+  get retentionDays() {
+    return this.props.retentionDays;
+  }
+
+  get usageRefundedAt() {
+    return this.props.usageRefundedAt;
+  }
+
+  set usageRefundedAt(usageRefundedAt: Date | undefined) {
+    this.props.usageRefundedAt = usageRefundedAt;
+    this.touch();
   }
 
   get userId() {

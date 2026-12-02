@@ -6,8 +6,13 @@ import { UsageCounterMapper } from "../mappers/usage-counter.mapper";
 import { usageCounters } from "../schema";
 
 export class DrizzleUsageCounterRepository implements UsageCounterRepository {
-  async getOrCreate(userId: string): Promise<UsageCounter> {
-    const { cycleStart, cycleEnd } = UsageCounter.getCurrentCycleDates();
+  async getOrCreate(
+    userId: string,
+    cycleStart?: Date,
+    cycleEnd?: Date,
+  ): Promise<UsageCounter> {
+    const resolvedCycleStart = cycleStart ?? UsageCounter.getCurrentCycleDates().cycleStart;
+    const resolvedCycleEnd = cycleEnd ?? UsageCounter.getCurrentCycleDates().cycleEnd;
 
     const [existing] = await db
       .select()
@@ -21,10 +26,15 @@ export class DrizzleUsageCounterRepository implements UsageCounterRepository {
 
     const [row] = await db
       .insert(usageCounters)
-      .values({ userId, cycleStart, cycleEnd, minutesUsed: 0 })
+      .values({ userId, cycleStart: resolvedCycleStart, cycleEnd: resolvedCycleEnd, minutesUsed: 0 })
       .onConflictDoUpdate({
         target: usageCounters.userId,
-        set: { cycleStart, cycleEnd, minutesUsed: 0, updatedAt: new Date() },
+        set: {
+          cycleStart: resolvedCycleStart,
+          cycleEnd: resolvedCycleEnd,
+          minutesUsed: 0,
+          updatedAt: new Date(),
+        },
       })
       .returning();
 
@@ -51,8 +61,14 @@ export class DrizzleUsageCounterRepository implements UsageCounterRepository {
    * uso. Retorna `true` se a reserva foi aplicada, `false` se não foi possível
    * (ex.: linha não encontrada). O limite do plano é validado pelo chamador.
    */
-  async reserveMinutes(userId: string, minutes: number): Promise<boolean> {
-    const { cycleStart, cycleEnd } = UsageCounter.getCurrentCycleDates();
+  async reserveMinutes(
+    userId: string,
+    minutes: number,
+    cycleStart?: Date,
+    cycleEnd?: Date,
+  ): Promise<boolean> {
+    const resolvedCycleStart = cycleStart ?? UsageCounter.getCurrentCycleDates().cycleStart;
+    const resolvedCycleEnd = cycleEnd ?? UsageCounter.getCurrentCycleDates().cycleEnd;
 
     return await db.transaction(async (tx) => {
       const [existing] = await tx
@@ -67,10 +83,20 @@ export class DrizzleUsageCounterRepository implements UsageCounterRepository {
       if (!row || new Date() > row.cycleEnd) {
         const [upserted] = await tx
           .insert(usageCounters)
-          .values({ userId, cycleStart, cycleEnd, minutesUsed: 0 })
+          .values({
+            userId,
+            cycleStart: resolvedCycleStart,
+            cycleEnd: resolvedCycleEnd,
+            minutesUsed: 0,
+          })
           .onConflictDoUpdate({
             target: usageCounters.userId,
-            set: { cycleStart, cycleEnd, minutesUsed: 0, updatedAt: new Date() },
+            set: {
+              cycleStart: resolvedCycleStart,
+              cycleEnd: resolvedCycleEnd,
+              minutesUsed: 0,
+              updatedAt: new Date(),
+            },
           })
           .returning();
 

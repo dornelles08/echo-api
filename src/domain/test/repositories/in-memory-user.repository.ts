@@ -75,7 +75,8 @@ export class InMemoryUserRepository implements UserRepository {
       plan,
       createdAt: user?.createdAt ?? new Date(),
       updatedAt: user?.updatedAt ?? new Date(),
-      cycleEnd: new Date(),
+      cycleStart: new Date(),
+      cycleEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
     });
 
     return userWithPlan ?? null;
@@ -83,5 +84,12 @@ export class InMemoryUserRepository implements UserRepository {
 
   async create(user: User): Promise<void> {
     this.items.push(user);
+  }
+
+  async update(user: User): Promise<void> {
+    const index = this.items.findIndex((u) => u.id === user.id);
+    if (index !== -1) {
+      this.items[index] = user;
+    }
   }
 }
