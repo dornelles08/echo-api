@@ -22,6 +22,7 @@ export namespace UserWithPlanPresenter {
         id: user.plan.id,
         name: user.plan.name,
         price: user.plan.price,
+        priceCents: user.plan.priceCents ?? 0,
         description: user.plan.description,
         monthlyMinutesLimit: user.plan.monthlyMinutesLimit,
         allowVideoUpload: user.plan.allowVideoUpload,

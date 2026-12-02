@@ -5,6 +5,7 @@ export interface PlanPresenterResponse {
   name: string;
   description: string;
   price: number;
+  priceCents: number;
   monthlyMinutesLimit: number;
   allowVideoUpload: boolean;
   audioRetentionDays: number;
@@ -24,6 +25,7 @@ export namespace PlanPresenter {
         name: plan.name,
         description: plan.description,
         price: plan.price,
+        priceCents: plan.priceCents ?? 0,
         monthlyMinutesLimit: plan.monthlyMinutesLimit,
         allowVideoUpload: plan.allowVideoUpload,
         audioRetentionDays: plan.audioRetentionDays,
