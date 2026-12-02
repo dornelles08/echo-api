@@ -6,9 +6,17 @@ import { e2eSql } from "./helpers/test-db";
 
 describe("GET /plans", () => {
   const app = useTestApp();
+  let token: string;
+
+  beforeEach(async () => {
+    const user = await registerAndLogin(app);
+    token = user.token;
+  });
+
+  const headers = () => ({ authorization: `Bearer ${token}` });
 
   it("lists the seeded plans ordered by monthly minutes limit", async () => {
-    const response = await app.inject({ method: "GET", url: "/plans" });
+    const response = await app.inject({ method: "GET", url: "/plans", headers: headers() });
 
     expect(response.statusCode).toBe(200);
 
@@ -18,6 +26,7 @@ describe("GET /plans", () => {
     expect(plans[0]).toMatchObject({
       name: "Free",
       price: 0,
+      priceCents: 0,
       monthlyMinutesLimit: 30,
       allowVideoUpload: false,
       maxSummaryAttemptsPerMedia: 1,
@@ -25,7 +34,7 @@ describe("GET /plans", () => {
   });
 
   it("filters plans by name", async () => {
-    const response = await app.inject({ method: "GET", url: "/plans?name=Pro" });
+    const response = await app.inject({ method: "GET", url: "/plans?name=Pro", headers: headers() });
 
     expect(response.statusCode).toBe(200);
 
@@ -34,7 +43,7 @@ describe("GET /plans", () => {
   });
 
   it("returns an empty list when the name matches nothing", async () => {
-    const response = await app.inject({ method: "GET", url: "/plans?name=Nope" });
+    const response = await app.inject({ method: "GET", url: "/plans?name=Nope", headers: headers() });
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ plans: [] });
@@ -43,7 +52,7 @@ describe("GET /plans", () => {
   it("filters plans by isActive=true", async () => {
     await e2eSql()`UPDATE plans SET is_active = false WHERE name = 'Pro'`;
 
-    const response = await app.inject({ method: "GET", url: "/plans?isActive=true" });
+    const response = await app.inject({ method: "GET", url: "/plans?isActive=true", headers: headers() });
 
     const { plans } = response.json() as { plans: Array<{ name: string }> };
     expect(plans.map((plan) => plan.name)).toEqual(["Free", "Starter", "Business"]);
@@ -52,14 +61,14 @@ describe("GET /plans", () => {
   it("filters plans by isActive=false", async () => {
     await e2eSql()`UPDATE plans SET is_active = false WHERE name = 'Pro'`;
 
-    const response = await app.inject({ method: "GET", url: "/plans?isActive=false" });
+    const response = await app.inject({ method: "GET", url: "/plans?isActive=false", headers: headers() });
 
     const { plans } = response.json() as { plans: Array<{ name: string }> };
     expect(plans.map((plan) => plan.name)).toEqual(["Pro"]);
   });
 
   it("returns 400 for an invalid isActive value", async () => {
-    const response = await app.inject({ method: "GET", url: "/plans?isActive=yes" });
+    const response = await app.inject({ method: "GET", url: "/plans?isActive=yes", headers: headers() });
 
     expect(response.statusCode).toBe(400);
   });
