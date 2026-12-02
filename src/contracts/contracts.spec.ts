@@ -47,6 +47,7 @@ describe("createMediaSchema", () => {
     type: "audio",
     language: "pt-BR",
     duration: 10,
+    uploadId: "123e4567-e89b-12d3-a456-426655440000",
   };
 
   it("accepts a valid payload and defaults type to audio", () => {

@@ -118,6 +118,19 @@ Transições são feitas pelo worker (transcrição/resumo) e pela API (ao solic
 
 - `registerCleanupExpiredFilesJob` (node-cron) expurga arquivos cuja retenção do plano expirou.
 - Padrão `0 3 * * *`; `"disabled"` desliga.
+- `registerBillingToleranceJob` (node-cron) suspende assinaturas `PAST_DUE` após 7 dias de inadimplência (`users.plan_id = Free`). Padrão `0 4 * * *`.
+- `registerBillingReconciliationJob` (node-cron) recupera webhooks perdidos e corrige divergências com o Stripe. Padrão `0 5 * * *`.
+- Ambos registrados em `server.ts`.
+
+### Webhooks Stripe (Fase 4)
+
+- Rota: `src/infra/http/routes/stripe-webhook.route.ts` (`POST /webhooks/stripe`, `rateLimit: false`, raw body para HMAC).
+- Persiste/deduplica eventos em `billing_webhook_events` **antes** de processar; responde 2xx rápido.
+- Dispatcher: `src/infra/stripe/event-handlers.ts` (`EventDispatcher` roteia `event.type` para handlers isolados).
+- Handlers: `src/domain/billing/webhooks/` (checkout, subscription, invoice).
+- Máquina de estados: `src/domain/billing/use-cases/apply-entitlements.ts` (`ApplyEntitlementsUseCase` atualiza `users.plan_id` e `subscriptions.status`).
+- Factory: `src/infra/factories/billing/webhook-dispatcher.factory.ts` (`makeWebhookEventDispatcher`).
+- Scripts: `scripts/stripe-sync-prices.ts` (sync Product/Price), `scripts/stripe-sync-portal.ts` (Customer Portal).
 
 ### Testes
 
@@ -161,6 +174,8 @@ Hooks (husky): pre-commit `lint`+`typecheck`; pre-push `test`.
 | Presenter/DTO | `infra/http/presenters/` |
 | Middleware | `infra/http/middlewares/` |
 | Job agendado | `infra/jobs/` + registro em `server.ts` |
+| Webhook Stripe | `infra/http/routes/stripe-webhook.route.ts`, `infra/stripe/event-handlers.ts`, `domain/billing/webhooks/` |
+| Entitlements | `domain/billing/use-cases/apply-entitlements.ts` |
 | Env var | `infra/env/index.ts` (+ `.env.example`) |
 | Auth config | `infra/auth/better-auth.ts` |
 | Storage impl | `infra/service/*-storage.service.ts` |

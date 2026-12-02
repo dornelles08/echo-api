@@ -200,6 +200,11 @@ export const medias = pgTable(
     summaryAttempts: integer("summary_attempts").notNull().default(0),
     transcriptionAttempts: integer("transcription_attempts").notNull().default(0),
     usageDebitedAt: timestamp("usage_debited_at", { withTimezone: true }),
+    /** ID do upload que originou esta mídia (T5.3). */
+    uploadId: uuid("upload_id").references(() => uploads.id, {
+      onDelete: "set null",
+    }),
+    /** Dias de retenção da mídia, snapshot do plano na criação (T5.5). */
     retentionDays: integer("retention_days"),
     usageRefundedAt: timestamp("usage_refunded_at", { withTimezone: true }),
     tags: text("tags")
@@ -310,6 +315,11 @@ export const subscriptions = pgTable(
     index("subscriptions_user_id_idx").on(table.userId),
     index("subscriptions_provider_subscription_id_idx").on(
       table.providerSubscriptionId,
+    ),
+    // Índice parcial: apenas uma assinatura "viva" por usuário.
+    // A unicidade é garantida pela migration 0006 (CREATE UNIQUE INDEX ... WHERE ...).
+    index("subscriptions_one_live_per_user").on(table.userId).where(
+      sql`status IN ('PENDING', 'INCOMPLETE', 'ACTIVE', 'PAST_DUE', 'SUSPENDED', 'CANCEL_AT_PERIOD_END')`,
     ),
   ],
 );
