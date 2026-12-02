@@ -5,29 +5,22 @@ import type {
   ExpiredStorageFilesRepository,
 } from "../../../../domain/file/repositories/expired-storage-files.repository";
 import { db } from "..";
-import { medias, plans, users } from "../schema";
+import { medias } from "../schema";
 
 export class DrizzleExpiredStorageFilesRepository implements ExpiredStorageFilesRepository {
   async findExpired(now: Date): Promise<ExpiredStorageFile[]> {
-    // Raw sql fragments carry no column type info, so porsager cannot infer
-    // how to serialize a Date — bind an ISO string instead (timestamptz
-    // comparison accepts it).
+    // Usa o snapshot de retention_days da mídia (gravação em create-media),
+    // não o plano atual do usuário. Assim downgrade/suspensão não apagam
+    // arquivos já contratados (T5.5).
     const nowIso = now.toISOString();
     const rows = await db
       .select({ id: medias.id, storageKey: medias.storageKey })
       .from(medias)
-      .innerJoin(users, eq(users.id, medias.userId))
-      .innerJoin(plans, eq(plans.id, users.planId))
       .where(
         and(
           isNotNull(medias.storageKey),
-          sql`(
-            (${medias.type} = 'audio' AND ${plans.audioRetentionDays} > 0
-              AND ${medias.createdAt} + make_interval(days => ${plans.audioRetentionDays}) <= ${nowIso})
-            OR
-            (${medias.type} = 'video' AND ${plans.videoRetentionDays} > 0
-              AND ${medias.createdAt} + make_interval(days => ${plans.videoRetentionDays}) <= ${nowIso})
-          )`,
+          isNotNull(medias.retentionDays),
+          sql`${medias.createdAt} + make_interval(days => ${medias.retentionDays}) <= ${nowIso}`,
         ),
       );
 
