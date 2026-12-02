@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { Either } from "../../either";
-import { right } from "../../either";
 import { EntityNotFoundError } from "../../errors/entity-not-found.error";
 import { Plan } from "../../plan/entities/Plan";
 import { Subscription } from "../entities/Subscription";
@@ -11,12 +9,17 @@ import type {
   UpdateSubscriptionOutput,
 } from "../gateways/billing-gateway.port";
 import { ChangeSubscriptionPlanUseCase } from "./change-subscription-plan";
+import { FakeBillingGateway } from "./fake-billing-gateway";
 
 class FakeSubscriptionRepository {
   live: Subscription | null = null;
 
   async findByUserId(_userId: string): Promise<Subscription[]> {
     return [];
+  }
+
+  async findById(id: string): Promise<Subscription | null> {
+    return null;
   }
 
   async findByProviderSubscriptionId(
@@ -27,6 +30,14 @@ class FakeSubscriptionRepository {
 
   async findLiveByUserId(_userId: string): Promise<Subscription | null> {
     return this.live;
+  }
+
+  async findPastDueSinceBefore(_before: Date): Promise<Subscription[]> {
+    return [];
+  }
+
+  async findByStatus(_statuses: string[]): Promise<Subscription[]> {
+    return [];
   }
 
   async create(_subscription: Subscription): Promise<void> {
@@ -89,29 +100,6 @@ class FakePlanRepository {
 
   async create(_plan: Plan): Promise<void> {
     // noop
-  }
-}
-
-class FakeBillingGateway {
-  async createCustomer(): Promise<Either<Error, CreateCustomerOutput>> {
-    return right({ customerId: "cus_123" });
-  }
-
-  async createCheckoutSession(): Promise<Either<Error, CreateCheckoutSessionOutput>> {
-    return right({
-      checkoutUrl: "https://checkout.stripe.com/session/cs_123",
-      checkoutSessionId: "cs_123",
-    });
-  }
-
-  async updateSubscription(): Promise<Either<Error, UpdateSubscriptionOutput>> {
-    return right({ subscriptionId: "sub_123" });
-  }
-
-  async createPortalSession(): Promise<Either<Error, CreatePortalSessionOutput>> {
-    return right({
-      portalUrl: "https://billing.stripe.com/session/bps_123",
-    });
   }
 }
 

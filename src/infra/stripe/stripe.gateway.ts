@@ -176,6 +176,47 @@ export interface CreatePortalSessionOutput {
   portalUrl: string;
 }
 
+export interface RetrieveSubscriptionInput {
+  subscriptionId: string;
+}
+
+export interface RetrieveSubscriptionOutput {
+  id: string;
+  status: string;
+  customer: string;
+  currentPeriodStart: number;
+  currentPeriodEnd: number;
+  cancelAtPeriodEnd: boolean;
+  canceledAt: number | null;
+  items: Array<{
+    id: string;
+    price: { id: string };
+    currentPeriodStart: number;
+    currentPeriodEnd: number;
+  }>;
+}
+
+export interface RetrieveInvoiceInput {
+  invoiceId: string;
+}
+
+export interface RetrieveInvoiceOutput {
+  id: string;
+  status: string;
+  amountDue: number;
+  amountPaid: number;
+  currency: string;
+  customer: string;
+  subscription: string | null;
+  periodStart: number | null;
+  periodEnd: number | null;
+  hostedInvoiceUrl: string | null;
+  invoicePdfUrl: string | null;
+  attemptCount: number;
+  failureCode: string | null;
+  failureMessage: string | null;
+}
+
 export type ConstructWebhookEventInput = {
   signature: string;
   payload: string | Buffer;
@@ -435,5 +476,115 @@ export class StripeGateway {
 
       return event;
     });
+  }
+
+  async retrieveSubscription(
+    input: RetrieveSubscriptionInput,
+  ): Promise<Either<Error, RetrieveSubscriptionOutput>> {
+    try {
+      return await stripeCall(
+        "retrieveSubscription",
+        async (_requestOptions) => {
+          const subscription = await getStripeClient().subscriptions.retrieve(input.subscriptionId);
+
+          const items = (
+            subscription.items as unknown as Array<{
+              id: string;
+              price: { id: string };
+              current_period_start: number;
+              current_period_end: number;
+            }>
+          ).map((item) => ({
+            id: item.id,
+            price: { id: item.price.id },
+            currentPeriodStart: item.current_period_start,
+            currentPeriodEnd: item.current_period_end,
+          }));
+
+          return right({
+            id: subscription.id,
+            status: (subscription.status as string) ?? "",
+            customer: subscription.customer as string,
+            currentPeriodStart: subscription.current_period_start ?? 0,
+            currentPeriodEnd: subscription.current_period_end ?? 0,
+            cancelAtPeriodEnd: subscription.cancel_at_period_end,
+            canceledAt: subscription.canceled_at ?? null,
+            items,
+          });
+        },
+        `subscription:${input.subscriptionId}:retrieve`,
+      );
+    } catch (error) {
+      return left(error as Error);
+    }
+  }
+
+  async retrieveInvoice(
+    input: RetrieveInvoiceInput,
+  ): Promise<Either<Error, RetrieveInvoiceOutput>> {
+    try {
+      return await stripeCall(
+        "retrieveInvoice",
+        async (_requestOptions) => {
+          const invoice = await getStripeClient().invoices.retrieve(input.invoiceId);
+
+          // Obtém o subscription ID do invoice.parent.subscription_details.subscription
+          // com fallback para o campo legado invoice.subscription.
+          const invoiceAny = invoice as unknown as {
+            parent?: {
+              subscription_details?: {
+                subscription?: string | null;
+              } | null;
+            } | null;
+            subscription?: string | null;
+            amount_due: number;
+            amount_paid: number;
+            currency: string;
+            customer: string;
+            period_start: number | null;
+            period_end: number | null;
+            hosted_invoice_url: string | null;
+            invoice_pdf: string | null;
+            attempt_count: number;
+            failure_code: string | null;
+            failure_message: string | null;
+            lines?: {
+              data: Array<{
+                period: {
+                  start: number | null;
+                  end: number | null;
+                } | null;
+              } | null>;
+            } | null;
+          };
+
+          const subscriptionId =
+            invoiceAny.parent?.subscription_details?.subscription ??
+            invoiceAny.subscription ??
+            null;
+
+          return right({
+            id: invoice.id,
+            status: (invoice.status as string) ?? "",
+            amountDue: invoiceAny.amount_due,
+            amountPaid: invoiceAny.amount_paid,
+            currency: invoiceAny.currency,
+            customer: invoiceAny.customer,
+            subscription: subscriptionId,
+            periodStart:
+              invoiceAny.period_start ?? invoiceAny.lines?.data[0]?.period?.start ?? null,
+            periodEnd: invoiceAny.period_end ?? invoiceAny.lines?.data[0]?.period?.end ?? null,
+            hostedInvoiceUrl: invoiceAny.hosted_invoice_url ?? null,
+            invoicePdfUrl: invoiceAny.invoice_pdf ?? null,
+            attemptCount: invoiceAny.attempt_count,
+            failureCode: invoiceAny.failure_code ?? null,
+            failureMessage: invoiceAny.failure_message ?? null,
+          });
+        },
+        `invoice:${input.invoiceId}:retrieve`,
+      );
+    } catch (error) {
+      return left(error as Error);
+    }
   }
 }

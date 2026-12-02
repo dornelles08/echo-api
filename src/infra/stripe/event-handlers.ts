@@ -33,6 +33,12 @@ export class EventDispatcher {
     );
   }
 
+  registerAll(handlers: WebhookEventHandler[]): void {
+    for (const handler of handlers) {
+      this.register(handler);
+    }
+  }
+
   getHandler(eventType: string): WebhookEventHandler | undefined {
     return this.handlers.get(eventType);
   }

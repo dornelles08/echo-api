@@ -10,28 +10,41 @@ import type {
   CreatePortalSessionOutput,
   UpdateSubscriptionOutput,
 } from "../gateways/billing-gateway.port";
+import { FakeBillingGateway } from "./fake-billing-gateway";
 import { ReactivateSubscriptionUseCase } from "./reactivate-subscription";
 
 class FakeSubscriptionRepository {
   live: Subscription | null = null;
 
-  async findByUserId(_userId: string) {
+  async findByUserId(_userId: string): Promise<Subscription[]> {
     return [];
   }
 
-  async findByProviderSubscriptionId(_id: string) {
+  async findById(id: string): Promise<Subscription | null> {
     return null;
   }
 
-  async findLiveByUserId(_userId: string) {
+  async findByProviderSubscriptionId(_id: string): Promise<Subscription | null> {
+    return null;
+  }
+
+  async findLiveByUserId(_userId: string): Promise<Subscription | null> {
     return this.live;
   }
 
-  async create(_subscription: Subscription) {
+  async findPastDueSinceBefore(_before: Date): Promise<Subscription[]> {
+    return [];
+  }
+
+  async findByStatus(_statuses: string[]): Promise<Subscription[]> {
+    return [];
+  }
+
+  async create(_subscription: Subscription): Promise<void> {
     // noop
   }
 
-  async update(_subscription: Subscription) {
+  async update(_subscription: Subscription): Promise<void> {
     // noop
   }
 
@@ -39,31 +52,8 @@ class FakeSubscriptionRepository {
     _userId: string,
     _providerCustomerId: string,
     _providerSubscriptionId: string,
-  ) {
+  ): Promise<void> {
     // noop
-  }
-}
-
-class FakeBillingGateway {
-  async createCustomer(): Promise<Either<Error, CreateCustomerOutput>> {
-    return right({ customerId: "cus_123" });
-  }
-
-  async createCheckoutSession(): Promise<Either<Error, CreateCheckoutSessionOutput>> {
-    return right({
-      checkoutUrl: "https://checkout.stripe.com/session/cs_123",
-      checkoutSessionId: "cs_123",
-    });
-  }
-
-  async updateSubscription(): Promise<Either<Error, UpdateSubscriptionOutput>> {
-    return right({ subscriptionId: "sub_123" });
-  }
-
-  async createPortalSession(): Promise<Either<Error, CreatePortalSessionOutput>> {
-    return right({
-      portalUrl: "https://billing.stripe.com/session/bps_123",
-    });
   }
 }
 

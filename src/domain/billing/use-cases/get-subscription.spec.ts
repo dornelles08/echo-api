@@ -1,38 +1,65 @@
 import { describe, expect, it } from "vitest";
 
+import { EntityNotFoundError } from "../../errors/entity-not-found.error";
 import { Plan } from "../../plan/entities/Plan";
-import type { BillingCustomer } from "../entities/BillingCustomer";
+import { User } from "../../user/entities/User";
+import type { UserWithPlan } from "../../user/entities/value-objects/UserWithPlan";
 import { Subscription } from "../entities/Subscription";
 import { GetSubscriptionUseCase } from "./get-subscription";
 
 class FakeSubscriptionRepository {
-  live: Subscription | null = null;
+  subscriptions: Map<string, Subscription> = new Map();
 
-  async findByUserId(_userId: string) {
+  async findByUserId(_userId: string): Promise<Subscription[]> {
     return [];
   }
 
-  async findByProviderSubscriptionId(_id: string) {
+  async findById(id: string): Promise<Subscription | null> {
+    return this.subscriptions.get(id) ?? null;
+  }
+
+  async findByProviderSubscriptionId(
+    _providerSubscriptionId: string,
+  ): Promise<Subscription | null> {
     return null;
   }
 
-  async findLiveByUserId(_userId: string) {
-    return this.live;
+  async findLiveByUserId(userId: string): Promise<Subscription | null> {
+    const subs = Array.from(this.subscriptions.values()).filter(
+      (s) => s.userId === userId,
+    );
+    const liveStatuses = [
+      "PENDING",
+      "INCOMPLETE",
+      "ACTIVE",
+      "PAST_DUE",
+      "SUSPENDED",
+      "CANCEL_AT_PERIOD_END",
+    ];
+    return subs.find((s) => liveStatuses.includes(s.status)) ?? null;
   }
 
-  async create(_subscription: Subscription) {
+  async findPastDueSinceBefore(_before: Date): Promise<Subscription[]> {
+    return [];
+  }
+
+  async findByStatus(_statuses: string[]): Promise<Subscription[]> {
+    return [];
+  }
+
+  async create(_subscription: Subscription): Promise<void> {
     // noop
   }
 
-  async update(_subscription: Subscription) {
-    // noop
+  async update(subscription: Subscription): Promise<void> {
+    this.subscriptions.set(subscription.id, subscription);
   }
 
   async attachProviderData(
     _userId: string,
     _providerCustomerId: string,
     _providerSubscriptionId: string,
-  ) {
+  ): Promise<void> {
     // noop
   }
 }
@@ -46,39 +73,43 @@ class FakeBillingCustomerRepository {
     return null;
   }
 
-  async create(_billingCustomer: BillingCustomer) {
+  async create(_billingCustomer: any): Promise<void> {
     // noop
   }
 
-  async update(_billingCustomer: BillingCustomer) {
+  async update(_billingCustomer: any): Promise<void> {
     // noop
   }
 
-  async attachProviderData(_userId: string, _provider: string, _providerCustomerId: string) {
+  async attachProviderData(
+    _userId: string,
+    _provider: string,
+    _providerCustomerId: string,
+  ): Promise<void> {
     // noop
   }
 }
 
 class FakePlanRepository {
-  plan: Plan | null = null;
+  plans: Map<string, Plan> = new Map();
 
-  async findAll(_filter?: { isActive?: boolean; name?: string; code?: string }) {
-    return this.plan ? [this.plan] : [];
+  async findById(id: string): Promise<Plan | null> {
+    return this.plans.get(id) ?? null;
   }
 
-  async findById(_id: string) {
-    return this.plan;
-  }
-
-  async findByName(_name: string) {
+  async findByName(_name: string): Promise<Plan | null> {
     return null;
   }
 
-  async findByCode(_code: string) {
+  async findByCode(_code: string): Promise<Plan | null> {
     return null;
   }
 
-  async create(_plan: Plan) {
+  async findAll(_filter?: { isActive?: boolean; name?: string; code?: string }): Promise<Plan[]> {
+    return [];
+  }
+
+  async create(_plan: Plan): Promise<void> {
     // noop
   }
 }
@@ -103,41 +134,28 @@ describe("GetSubscriptionUseCase", () => {
   });
 
   it("should return subscription and plan when user has live subscription", async () => {
-    const plan = Plan.create({
-      name: "Starter",
-      description: "Para iniciantes",
-      price: 29.9,
-      priceCents: 2990,
-      monthlyMinutesLimit: 360,
-      allowVideoUpload: false,
-      audioRetentionDays: 30,
-      videoRetentionDays: 0,
-      maxSummaryAttemptsPerMedia: 1,
+    const plan = makePlan({
+      id: "plan-1",
       code: "starter",
-    });
-
-    const subscription = Subscription.create({
-      userId: "user-1",
-      provider: "stripe",
-      providerCustomerId: "cus_123",
-      providerSubscriptionId: "sub_123",
-      planId: plan.id,
-      planCode: "starter",
-      planName: "Starter",
+      name: "Starter",
       priceCents: 2990,
-      currency: "BRL",
-      billingInterval: "month",
+    });
+    const user = makeUser({ id: "user-1", planId: "plan-1" });
+    const subscription = makeSubscription({
+      id: "sub-1",
+      userId: "user-1",
+      planId: "plan-1",
       status: "ACTIVE",
-      billingType: "scheduled",
-      currentPeriodStart: new Date(),
-      currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
     });
 
     const subscriptionRepository = new FakeSubscriptionRepository();
-    subscriptionRepository.live = subscription;
+    subscriptionRepository.subscriptions.set("sub-1", subscription);
 
     const planRepository = new FakePlanRepository();
-    planRepository.plan = plan;
+    planRepository.plans.set("plan-1", plan);
+
+    const userRepository = new FakeUserRepository();
+    userRepository.users.set("user-1", user);
 
     const sut = new GetSubscriptionUseCase(
       subscriptionRepository,
@@ -150,9 +168,134 @@ describe("GetSubscriptionUseCase", () => {
     expect(result.isRight()).toBe(true);
     if (result.isRight()) {
       expect(result.value.subscription).not.toBeNull();
-      expect(result.value.subscription?.id).toBe(subscription.id);
+      expect(result.value.subscription?.id).toBe("sub-1");
       expect(result.value.plan).not.toBeNull();
-      expect(result.value.plan?.id).toBe(plan.id);
+      expect(result.value.plan?.id).toBe("plan-1");
     }
   });
 });
+
+function makePlan(
+  overrides: Partial<{
+    id: string;
+    code: string;
+    name: string;
+    priceCents: number;
+    monthlyMinutesLimit: number;
+    allowVideoUpload: boolean;
+    audioRetentionDays: number;
+    videoRetentionDays: number;
+    maxSummaryAttemptsPerMedia: number;
+    currency: string;
+    billingInterval: string;
+    isActive: boolean;
+  }>,
+) {
+  return Plan.create(
+    {
+      name: overrides.name ?? "Free",
+      description: "Free plan",
+      price: 0,
+      priceCents: overrides.priceCents ?? 0,
+      monthlyMinutesLimit: overrides.monthlyMinutesLimit ?? 30,
+      allowVideoUpload: overrides.allowVideoUpload ?? false,
+      audioRetentionDays: overrides.audioRetentionDays ?? 7,
+      videoRetentionDays: overrides.videoRetentionDays ?? 0,
+      maxSummaryAttemptsPerMedia: overrides.maxSummaryAttemptsPerMedia ?? 1,
+      code: overrides.code ?? "free",
+      currency: overrides.currency ?? "BRL",
+      billingInterval: overrides.billingInterval ?? "month",
+      isActive: overrides.isActive ?? true,
+    },
+    overrides.id,
+  );
+}
+
+function makeSubscription(
+  overrides: Partial<{
+    id: string;
+    userId: string;
+    providerCustomerId: string;
+    providerSubscriptionId: string;
+    planId: string;
+    planCode: string;
+    planName: string;
+    priceCents: number;
+    currency: string;
+    billingInterval: string;
+    status: string;
+    billingType: string;
+    currentPeriodStart: Date;
+    currentPeriodEnd: Date;
+    cancelAtPeriodEnd: boolean;
+    canceledAt?: Date;
+    scheduledPlanId?: string;
+    scheduledChangeAt?: Date;
+    hostedCheckoutUrl?: string;
+    checkoutExpiresAt?: Date;
+    pastDueSince?: Date;
+  }>,
+) {
+  return Subscription.create(
+    {
+      userId: overrides.userId ?? "user-1",
+      provider: "stripe",
+      providerCustomerId: overrides.providerCustomerId ?? "cus_123",
+      providerSubscriptionId: overrides.providerSubscriptionId ?? "sub_123",
+      planId: overrides.planId ?? "plan-1",
+      planCode: overrides.planCode ?? "starter",
+      planName: overrides.planName ?? "Starter",
+      priceCents: overrides.priceCents ?? 2990,
+      currency: overrides.currency ?? "BRL",
+      billingInterval: overrides.billingInterval ?? "month",
+      status: overrides.status ?? "ACTIVE",
+      billingType: overrides.billingType ?? "scheduled",
+      currentPeriodStart: overrides.currentPeriodStart ?? new Date(),
+      currentPeriodEnd:
+        overrides.currentPeriodEnd ?? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      cancelAtPeriodEnd: overrides.cancelAtPeriodEnd ?? false,
+      canceledAt: overrides.canceledAt,
+      scheduledPlanId: overrides.scheduledPlanId,
+      scheduledChangeAt: overrides.scheduledChangeAt,
+      hostedCheckoutUrl: overrides.hostedCheckoutUrl,
+      checkoutExpiresAt: overrides.checkoutExpiresAt,
+      pastDueSince: overrides.pastDueSince,
+    },
+    overrides.id,
+  );
+}
+
+function makeUser(overrides: Partial<{ id: string; planId: string }>) {
+  return User.create(
+    {
+      name: "Test User",
+      email: "test@example.com",
+      planId: overrides.planId ?? "plan-1",
+    },
+    overrides.id,
+  );
+}
+
+class FakeUserRepository {
+  users: Map<string, User> = new Map();
+
+  async findById(id: string): Promise<User | null> {
+    return this.users.get(id) ?? null;
+  }
+
+  async findByEmail(_email: string): Promise<User | null> {
+    return null;
+  }
+
+  async findDetailsById(_id: string): Promise<UserWithPlan | null> {
+    return null;
+  }
+
+  async create(_user: User): Promise<void> {
+    // noop
+  }
+
+  async update(user: User): Promise<void> {
+    this.users.set(user.id, user);
+  }
+}

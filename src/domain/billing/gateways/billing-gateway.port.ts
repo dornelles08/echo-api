@@ -45,6 +45,49 @@ export interface CreatePortalSessionOutput {
   portalUrl: string;
 }
 
+export interface RetrieveSubscriptionInput {
+  subscriptionId: string;
+}
+
+export interface RetrieveSubscriptionOutput {
+  id: string;
+  status: string;
+  customer: string;
+  currentPeriodStart: number;
+  currentPeriodEnd: number;
+  cancelAtPeriodEnd: boolean;
+  canceledAt: number | null;
+  items: Array<{
+    id: string;
+    price: {
+      id: string;
+    };
+    currentPeriodStart: number;
+    currentPeriodEnd: number;
+  }>;
+}
+
+export interface RetrieveInvoiceInput {
+  invoiceId: string;
+}
+
+export interface RetrieveInvoiceOutput {
+  id: string;
+  status: string;
+  amountDue: number;
+  amountPaid: number;
+  currency: string;
+  customer: string;
+  subscription: string | null;
+  periodStart: number | null;
+  periodEnd: number | null;
+  hostedInvoiceUrl: string | null;
+  invoicePdfUrl: string | null;
+  attemptCount: number;
+  failureCode: string | null;
+  failureMessage: string | null;
+}
+
 export interface BillingGateway {
   createCustomer(input: CreateCustomerInput): Promise<Either<Error, CreateCustomerOutput>>;
   createCheckoutSession(
@@ -56,4 +99,8 @@ export interface BillingGateway {
   createPortalSession(
     input: CreatePortalSessionInput,
   ): Promise<Either<Error, CreatePortalSessionOutput>>;
+  retrieveSubscription(
+    input: RetrieveSubscriptionInput,
+  ): Promise<Either<Error, RetrieveSubscriptionOutput>>;
+  retrieveInvoice(input: RetrieveInvoiceInput): Promise<Either<Error, RetrieveInvoiceOutput>>;
 }

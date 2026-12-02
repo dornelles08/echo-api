@@ -7,6 +7,8 @@ import type {
   CreateCheckoutSessionOutput,
   CreateCustomerOutput,
   CreatePortalSessionOutput,
+  RetrieveInvoiceOutput,
+  RetrieveSubscriptionOutput,
   UpdateSubscriptionOutput,
 } from "../gateways/billing-gateway.port";
 import { CancelSubscriptionUseCase } from "./cancel-subscription";
@@ -18,6 +20,10 @@ class FakeSubscriptionRepository {
     return [];
   }
 
+  async findById(_id: string): Promise<Subscription | null> {
+    return null;
+  }
+
   async findByProviderSubscriptionId(
     _providerSubscriptionId: string,
   ): Promise<Subscription | null> {
@@ -26,6 +32,14 @@ class FakeSubscriptionRepository {
 
   async findLiveByUserId(_userId: string): Promise<Subscription | null> {
     return this.live;
+  }
+
+  async findPastDueSinceBefore(_before: Date): Promise<Subscription[]> {
+    return [];
+  }
+
+  async findByStatus(_statuses: string[]): Promise<Subscription[]> {
+    return [];
   }
 
   async create(_subscription: Subscription): Promise<void> {
@@ -64,6 +78,38 @@ class FakeBillingGateway {
   async createPortalSession(): Promise<Either<Error, CreatePortalSessionOutput>> {
     return right({
       portalUrl: "https://billing.stripe.com/session/bps_123",
+    });
+  }
+
+  async retrieveSubscription(): Promise<Either<Error, RetrieveSubscriptionOutput>> {
+    return right({
+      id: "sub_123",
+      status: "active",
+      customer: "cus_123",
+      currentPeriodStart: Math.floor(Date.now() / 1000),
+      currentPeriodEnd: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
+      cancelAtPeriodEnd: false,
+      canceledAt: null,
+      items: [],
+    });
+  }
+
+  async retrieveInvoice(): Promise<Either<Error, RetrieveInvoiceOutput>> {
+    return right({
+      id: "in_123",
+      status: "paid",
+      amountDue: 2990,
+      amountPaid: 2990,
+      currency: "BRL",
+      customer: "cus_123",
+      subscription: "sub_123",
+      periodStart: Math.floor(Date.now() / 1000),
+      periodEnd: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
+      hostedInvoiceUrl: null,
+      invoicePdfUrl: null,
+      attemptCount: 1,
+      failureCode: null,
+      failureMessage: null,
     });
   }
 }
