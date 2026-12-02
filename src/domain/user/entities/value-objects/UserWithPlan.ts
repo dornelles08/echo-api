@@ -7,6 +7,7 @@ export interface UserWithPlanProps {
   plan: Plan;
   minutesUsed?: number;
   minutesRemaining?: number;
+  cycleStart: Date;
   cycleEnd: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -44,6 +45,10 @@ export class UserWithPlan {
     return this.props.minutesRemaining;
   }
 
+  get cycleStart() {
+    return this.props.cycleStart;
+  }
+
   get cycleEnd() {
     return this.props.cycleEnd;
   }
@@ -62,6 +67,10 @@ export class UserWithPlan {
       minutesUsed !== undefined
         ? Math.max(0, this.plan.monthlyMinutesLimit - minutesUsed)
         : undefined;
+  }
+
+  set cycleStart(cycleStart: Date) {
+    this.props.cycleStart = cycleStart;
   }
 
   set cycleEnd(cycleEnd: Date) {

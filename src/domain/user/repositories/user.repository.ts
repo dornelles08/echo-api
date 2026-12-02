@@ -6,4 +6,5 @@ export interface UserRepository {
   findById(id: string): Promise<User | null>;
   findDetailsById(id: string): Promise<UserWithPlan | null>;
   create(user: User): Promise<void>;
+  update(user: User): Promise<void>;
 }

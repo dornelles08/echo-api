@@ -57,6 +57,14 @@ const envSchema = z.object({
   // Cron pattern for the expired media files cleanup job (node-cron).
   // Set to "disabled" to turn the job off.
   CLEANUP_EXPIRED_FILES_CRON: z.string().default("0 3 * * *"),
+
+  // Cron pattern for the billing tolerance job (7-day past_due suspension).
+  // Set to "disabled" to turn the job off.
+  BILLING_TOLERANCE_CRON: z.string().default("0 4 * * *"),
+
+  // Cron pattern for the billing reconciliation job.
+  // Set to "disabled" to turn the job off.
+  BILLING_RECONCILIATION_CRON: z.string().default("0 5 * * *"),
 });
 
 const parsed = envSchema.safeParse(process.env);
