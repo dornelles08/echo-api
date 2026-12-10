@@ -205,3 +205,15 @@ Hooks (husky): pre-commit `lint`+`typecheck`; pre-push `test`.
 - **Correlation ID**: middleware `infra/http/middlewares/trace-id.middleware.ts`. Lê o header `X-Trace-ID` da requisição (se enviado pelo front) ou usa o `request.id` do Fastify. Expõe o mesmo ID no header de resposta `X-Trace-ID` para rastreamento ponta a ponta (front → back → worker).
 - **Logs de erro**: `infra/http/error-handler.ts` inclui `traceId`, `requestId`, `userId`, `method`, `url`, `params`, `query` e `stack` (apenas em erros inesperados). Nunca loga o body da requisição.
 - **Env vars**: `SENTRY_DSN_API`, `LOKI_URL`, `LOG_LEVEL` (valores: fatal, error, warn, info, debug, trace).
+
+## Commits e hooks (pre-commit / pre-push)
+
+O repositório usa `husky` com `pre-commit` (`lint` + `typecheck`) e `pre-push` (`test`).
+
+**Regra obrigatória:** ao fazer `git commit` ou `git push`, **nunca pule** os hooks com `--no-verify` (pre-commit) nem `--no-verify` / `push --no-verify` (pre-push). Se o `pre-commit` ou `pre-push` falhar, você deve **corrigir os erros** relatados antes de comitar — mesmo que os arquivos com erro não tenham sido alterados por você. O objetivo é manter a árvore sempre passando no lint, typecheck e testes.
+
+Fluxo correto quando o hook falha:
+1. Leia o diagnóstico emitido pelo Biome / tsc / vitest.
+2. Corrija os arquivos indicados (incluindo erros pré-existentes, se houver).
+3. Refaça `git add` e tente o commit novamente.
+4. Só use `--no-verify` em caso de emergência explícita e documentada pelo time, nunca como rotina.
