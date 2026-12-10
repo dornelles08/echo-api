@@ -1,15 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { Either } from "../../either";
-import { right } from "../../either";
 import { EntityNotFoundError } from "../../errors/entity-not-found.error";
 import { Subscription } from "../entities/Subscription";
-import type {
-  CreateCheckoutSessionOutput,
-  CreateCustomerOutput,
-  CreatePortalSessionOutput,
-  UpdateSubscriptionOutput,
-} from "../gateways/billing-gateway.port";
 import { FakeBillingGateway } from "./fake-billing-gateway";
 import { ReactivateSubscriptionUseCase } from "./reactivate-subscription";
 

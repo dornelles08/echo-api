@@ -1,8 +1,6 @@
-import type { Plan } from "../..";
-import { type Either, left, right } from "../../either";
+import { type Either, right } from "../../either";
 import type { EntityNotFoundError } from "../../errors/entity-not-found.error";
 import type { PlanRepository } from "../../plan/repositories/plan.repository";
-import type { Subscription } from "../entities";
 import type { BillingGateway } from "../gateways/billing-gateway.port";
 import type { SubscriptionRepository } from "../repositories/subscription.repository";
 

@@ -2,12 +2,6 @@ import { describe, expect, it } from "vitest";
 import { EntityNotFoundError } from "../../errors/entity-not-found.error";
 import { Plan } from "../../plan/entities/Plan";
 import { Subscription } from "../entities/Subscription";
-import type {
-  CreateCheckoutSessionOutput,
-  CreateCustomerOutput,
-  CreatePortalSessionOutput,
-  UpdateSubscriptionOutput,
-} from "../gateways/billing-gateway.port";
 import { ChangeSubscriptionPlanUseCase } from "./change-subscription-plan";
 import { FakeBillingGateway } from "./fake-billing-gateway";
 

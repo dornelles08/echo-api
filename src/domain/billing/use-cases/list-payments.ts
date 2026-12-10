@@ -1,5 +1,4 @@
 import { type Either, right } from "../../either";
-import type { PaginationParams } from "../../repositories/pagination-params";
 import type { Payment } from "../entities";
 import type { PaymentRepository } from "../repositories/payment.repository";
 

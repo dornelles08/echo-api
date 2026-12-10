@@ -1,4 +1,3 @@
-import type { Plan } from "../..";
 import { type Either, left, right } from "../../either";
 import { EntityNotFoundError } from "../../errors/entity-not-found.error";
 import type { PlanRepository } from "../../plan/repositories/plan.repository";

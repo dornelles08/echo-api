@@ -1,7 +1,4 @@
 import { describe, expect, it } from "vitest";
-
-import type { Either } from "../../either";
-import { right } from "../../either";
 import { EntityNotFoundError } from "../../errors/entity-not-found.error";
 import { BillingCustomer } from "../entities/BillingCustomer";
 import { CreatePortalSessionUseCase } from "./create-portal-session";
