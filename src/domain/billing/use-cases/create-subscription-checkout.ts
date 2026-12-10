@@ -73,7 +73,6 @@ export class CreateSubscriptionCheckoutUseCase {
 
     // 5. Criar Checkout Session no Stripe.
     let checkoutUrl: string;
-    let checkoutSessionId: string;
     try {
       const checkout = await this.billingGateway.createCheckoutSession({
         customerId,
@@ -93,7 +92,6 @@ export class CreateSubscriptionCheckoutUseCase {
       }
 
       checkoutUrl = checkout.value.checkoutUrl;
-      checkoutSessionId = checkout.value.checkoutSessionId;
     } catch (error) {
       return left(error as Error);
     }
@@ -106,7 +104,9 @@ export class CreateSubscriptionCheckoutUseCase {
       userId,
       provider: "stripe",
       providerCustomerId: customerId,
-      providerSubscriptionId: checkoutSessionId,
+      // placeholder: ainda não há subscription no Stripe; o webhook
+      // checkout.session.completed preencherá o providerSubscriptionId real (sub_...)
+      providerSubscriptionId: `pending-${localSubscriptionId}`,
       planId: plan.id,
       planCode: plan.code ?? "",
       planName: plan.name,

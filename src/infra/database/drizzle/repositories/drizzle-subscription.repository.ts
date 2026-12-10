@@ -1,10 +1,10 @@
 import { and, eq, inArray } from "drizzle-orm";
 
+import { db } from "..";
 import { Subscription } from "../../../../domain/billing/entities/Subscription";
 import type { SubscriptionRepository } from "../../../../domain/billing/repositories/subscription.repository";
 import { SubscriptionMapper } from "../mappers/subscription.mapper";
-import { plans, subscriptions } from "../schema";
-import { db } from "..";
+import { subscriptions } from "../schema";
 
 export class DrizzleSubscriptionRepository implements SubscriptionRepository {
   async findByUserId(userId: string): Promise<Subscription[]> {
@@ -37,6 +37,24 @@ export class DrizzleSubscriptionRepository implements SubscriptionRepository {
       .limit(1);
 
     return row ? SubscriptionMapper.toDomain(row) : null;
+  }
+
+  async findByProviderCustomerId(
+    provider: string,
+    providerCustomerId: string,
+  ): Promise<Subscription[]> {
+    const rows = await db
+      .select()
+      .from(subscriptions)
+      .where(
+        and(
+          eq(subscriptions.provider, provider),
+          eq(subscriptions.providerCustomerId, providerCustomerId),
+        ),
+      )
+      .orderBy(subscriptions.createdAt);
+
+    return rows.map(SubscriptionMapper.toDomain);
   }
 
   async findLiveByUserId(userId: string): Promise<Subscription | null> {
@@ -116,7 +134,7 @@ export class DrizzleSubscriptionRepository implements SubscriptionRepository {
   async attachProviderData(
     userId: string,
     providerCustomerId: string,
-    providerSubscriptionId: string,
+    providerSubscriptionId: string
   ): Promise<void> {
     const existing = await this.findByProviderSubscriptionId(
       providerSubscriptionId,

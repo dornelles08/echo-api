@@ -33,6 +33,13 @@ class FakeSubscriptionRepository implements SubscriptionRepository {
     return null;
   }
 
+  async findByProviderCustomerId(
+    _provider: string,
+    _providerCustomerId: string,
+  ): Promise<any[]> {
+    return [];
+  }
+
   async findLiveByUserId(_userId: string): Promise<any | null> {
     return null;
   }

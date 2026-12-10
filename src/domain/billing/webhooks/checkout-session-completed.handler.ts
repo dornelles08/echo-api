@@ -1,7 +1,4 @@
-import { randomUUID } from "node:crypto";
 import { createLogger } from "../../../infra/libs/logger";
-import type { Either, left, right } from "../../either";
-import { EntityNotFoundError } from "../../errors/entity-not-found.error";
 import { BillingCustomer } from "../entities/BillingCustomer";
 import type { BillingWebhookEvent } from "../entities/BillingWebhookEvent";
 import type { BillingGateway } from "../gateways/billing-gateway.port";
@@ -54,7 +51,9 @@ export class CheckoutSessionCompletedHandler implements WebhookEventHandler {
     );
 
     // 1. Encontrar a assinatura local pelo client_reference_id.
-    let subscription = await this.subscriptionRepository.findById(clientReferenceId);
+    let subscription = await this.subscriptionRepository.findByProviderSubscriptionId(
+      `pending-${clientReferenceId}`,
+    );
 
     if (!subscription) {
       // Pode ser que a assinatura local ainda não tenha sido criada (ex.: checkout

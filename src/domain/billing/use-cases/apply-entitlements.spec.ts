@@ -17,6 +17,13 @@ class FakeSubscriptionRepository {
     return null;
   }
 
+  async findByProviderCustomerId(
+    _provider: string,
+    _providerCustomerId: string,
+  ): Promise<Subscription[]> {
+    return [];
+  }
+
   async findByUserId(_userId: string): Promise<Subscription[]> {
     return [];
   }

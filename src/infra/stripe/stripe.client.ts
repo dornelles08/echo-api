@@ -26,7 +26,7 @@ export function getStripeClient(): Stripe {
     // aplicação quando o Stripe ainda não está configurado.
     stripeInstance = new Stripe("", {
       // biome-ignore lint/suspicious/noExplicitAny: versão da API do Stripe via env
-      apiVersion: (env.STRIPE_API_VERSION ?? "2024-10-28") as any,
+      apiVersion: (env.STRIPE_API_VERSION ?? "2025-05-28.basil") as any,
     });
     return stripeInstance;
   }

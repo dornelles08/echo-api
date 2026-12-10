@@ -4,6 +4,10 @@ export interface SubscriptionRepository {
   findByUserId(userId: string): Promise<Subscription[]>;
   findById(id: string): Promise<Subscription | null>;
   findByProviderSubscriptionId(providerSubscriptionId: string): Promise<Subscription | null>;
+  findByProviderCustomerId(
+    provider: string,
+    providerCustomerId: string,
+  ): Promise<Subscription[]>;
   findLiveByUserId(userId: string): Promise<Subscription | null>;
   findPastDueSinceBefore(before: Date): Promise<Subscription[]>;
   findByStatus(statuses: string[]): Promise<Subscription[]>;

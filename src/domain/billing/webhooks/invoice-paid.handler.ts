@@ -71,7 +71,7 @@ export class InvoicePaidHandler implements WebhookEventHandler {
     }
 
     if (!subscription && customerId) {
-      // Fallback: encontrar assinatura local pelo customer.
+      // Fallback 1: encontrar assinatura local pelo customer (BillingCustomer já vinculado).
       const customer = await this.billingCustomerRepository.findByProviderCustomerId(
         "stripe",
         customerId,
@@ -79,6 +79,17 @@ export class InvoicePaidHandler implements WebhookEventHandler {
       if (customer) {
         const subs = await this.subscriptionRepository.findByUserId(customer.userId);
         subscription = subs.find((s) => s.providerCustomerId === customerId) ?? null;
+      }
+
+      // Fallback 2: buscar direto pelo providerCustomerId na assinatura (quando o
+      // BillingCustomer ainda não foi criado, ex.: invoice.paid chegou antes do
+      // checkout-session-completed ter vinculado o customer localmente).
+      if (!subscription) {
+        const subsByCustomer = await this.subscriptionRepository.findByProviderCustomerId(
+          "stripe",
+          customerId,
+        );
+        subscription = subsByCustomer[0] ?? null;
       }
     }
 
@@ -113,9 +124,10 @@ export class InvoicePaidHandler implements WebhookEventHandler {
     await this.paymentRepository.upsert(payment);
 
     // 3. Limpar past_due_since se existir (retornou à adimplência) e definir status ACTIVE.
-    const current = await this.subscriptionRepository.findByProviderSubscriptionId(
-      subscriptionIdStripe ?? "",
-    );
+    //    Busca pelo id da assinatura local (que já temos), pois o subscriptionIdStripe
+    //    pode não vir no payload do invoice.paid (ex.: eventos de teste ou Stripe sem
+    //    expandir a subscription). Usar "" nunca encontraria o registro.
+    const current = await this.subscriptionRepository.findById(subscription.id);
 
     if (current && (current.pastDueSince || current.status !== "ACTIVE")) {
       await this.subscriptionRepository.update(

@@ -6,7 +6,9 @@ import { createSubscriptionCheckout } from "../controllers/billing/create-subscr
 import { getPayment } from "../controllers/billing/get-payment.controller";
 import { getSubscription } from "../controllers/billing/get-subscription.controller";
 import { listPayments } from "../controllers/billing/list-payments.controller";
+import { paymentStatus } from "../controllers/billing/payment-status.controller";
 import { reactivateSubscription } from "../controllers/billing/reactivate-subscription.controller";
+import { retryPayment } from "../controllers/billing/retry-payment.controller";
 import { verifySession } from "../middlewares/verify-session";
 
 export async function billingRoutes(app: FastifyInstance) {
@@ -29,4 +31,8 @@ export async function billingRoutes(app: FastifyInstance) {
   app.get("/me/subscription/payments", { onRequest: [verifySession] }, listPayments);
 
   app.get("/me/subscription/payments/:paymentId", { onRequest: [verifySession] }, getPayment);
+
+  app.get("/me/subscription/payment-status", { onRequest: [verifySession] }, paymentStatus);
+
+  app.post("/me/subscription/retry-payment", { onRequest: [verifySession] }, retryPayment);
 }

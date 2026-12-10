@@ -25,6 +25,15 @@ export class InMemorySubscriptionRepository implements SubscriptionRepository {
     return this.items.find((s) => s.providerSubscriptionId === providerSubscriptionId) || null;
   }
 
+  async findByProviderCustomerId(
+    provider: string,
+    providerCustomerId: string,
+  ): Promise<Subscription[]> {
+    return this.items.filter(
+      (s) => s.provider === provider && s.providerCustomerId === providerCustomerId,
+    );
+  }
+
   async findLiveByUserId(userId: string): Promise<Subscription | null> {
     const live = this.items.filter((s) => s.userId === userId && LIVE_STATUSES.includes(s.status));
 

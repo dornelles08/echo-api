@@ -30,6 +30,13 @@ class FakeSubscriptionRepository {
     return null;
   }
 
+  async findByProviderCustomerId(
+    _provider: string,
+    _providerCustomerId: string,
+  ): Promise<Subscription[]> {
+    return [];
+  }
+
   async findLiveByUserId(_userId: string): Promise<Subscription | null> {
     return this.live;
   }

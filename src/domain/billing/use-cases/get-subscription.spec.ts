@@ -4,6 +4,7 @@ import { EntityNotFoundError } from "../../errors/entity-not-found.error";
 import { Plan } from "../../plan/entities/Plan";
 import { User } from "../../user/entities/User";
 import type { UserWithPlan } from "../../user/entities/value-objects/UserWithPlan";
+import { UserWithPlan as UserWithPlanEntity } from "../../user/entities/value-objects/UserWithPlan";
 import { Subscription } from "../entities/Subscription";
 import { GetSubscriptionUseCase } from "./get-subscription";
 
@@ -22,6 +23,13 @@ class FakeSubscriptionRepository {
     _providerSubscriptionId: string,
   ): Promise<Subscription | null> {
     return null;
+  }
+
+  async findByProviderCustomerId(
+    _provider: string,
+    _providerCustomerId: string,
+  ): Promise<Subscription[]> {
+    return [];
   }
 
   async findLiveByUserId(userId: string): Promise<Subscription | null> {
@@ -115,13 +123,15 @@ class FakePlanRepository {
 }
 
 describe("GetSubscriptionUseCase", () => {
-  it("should return null when user has no live subscription", async () => {
+  it("should return null when user has no live subscription and user not found", async () => {
     const subscriptionRepository = new FakeSubscriptionRepository();
     const planRepository = new FakePlanRepository();
+    const userRepository = new FakeUserRepository();
     const sut = new GetSubscriptionUseCase(
       subscriptionRepository,
       new FakeBillingCustomerRepository(),
       planRepository,
+      userRepository,
     );
 
     const result = await sut.execute({ userId: "user-1" });
@@ -130,6 +140,62 @@ describe("GetSubscriptionUseCase", () => {
     if (result.isRight()) {
       expect(result.value.subscription).toBeNull();
       expect(result.value.plan).toBeNull();
+    }
+  });
+
+  it("should return virtual subscription for user with Free plan and no live subscription", async () => {
+    const plan = makePlan({
+      id: "plan-free",
+      code: "free",
+      name: "Free",
+      priceCents: 0,
+    });
+    const user = makeUser({ id: "user-1", planId: "plan-free" });
+
+    const subscriptionRepository = new FakeSubscriptionRepository();
+    // Nenhuma subscription ativa
+
+    const planRepository = new FakePlanRepository();
+    planRepository.plans.set("plan-free", plan);
+
+    const userRepository = new FakeUserRepository();
+    userRepository.users.set("user-1", user);
+    // Simula que findDetailsById retorna o usuário com o plano Free
+    userRepository.detailsById.set(
+      "user-1",
+      new UserWithPlanEntity({
+        id: "user-1",
+        name: "Test User",
+        email: "test@example.com",
+        plan,
+        minutesUsed: 0,
+        minutesRemaining: 30,
+        cycleStart: new Date(),
+        cycleEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }),
+    );
+
+    const sut = new GetSubscriptionUseCase(
+      subscriptionRepository,
+      new FakeBillingCustomerRepository(),
+      planRepository,
+      userRepository,
+    );
+
+    const result = await sut.execute({ userId: "user-1" });
+
+    expect(result.isRight()).toBe(true);
+    if (result.isRight()) {
+      expect(result.value.subscription).not.toBeNull();
+      expect(result.value.subscription?.status).toBe("ACTIVE");
+      expect(result.value.subscription?.planId).toBe("plan-free");
+      expect(result.value.subscription?.planName).toBe("Free");
+      expect(result.value.subscription?.priceCents).toBe(0);
+      expect(result.value.plan).not.toBeNull();
+      expect(result.value.plan?.id).toBe("plan-free");
+      expect(result.value.plan?.name).toBe("Free");
     }
   });
 
@@ -161,6 +227,7 @@ describe("GetSubscriptionUseCase", () => {
       subscriptionRepository,
       new FakeBillingCustomerRepository(),
       planRepository,
+      userRepository,
     );
 
     const result = await sut.execute({ userId: "user-1" });
@@ -278,6 +345,7 @@ function makeUser(overrides: Partial<{ id: string; planId: string }>) {
 
 class FakeUserRepository {
   users: Map<string, User> = new Map();
+  detailsById: Map<string, UserWithPlan> = new Map();
 
   async findById(id: string): Promise<User | null> {
     return this.users.get(id) ?? null;
@@ -287,8 +355,8 @@ class FakeUserRepository {
     return null;
   }
 
-  async findDetailsById(_id: string): Promise<UserWithPlan | null> {
-    return null;
+  async findDetailsById(id: string): Promise<UserWithPlan | null> {
+    return this.detailsById.get(id) ?? null;
   }
 
   async create(_user: User): Promise<void> {
