@@ -131,4 +131,19 @@ export class Subscription extends Entity<SubscriptionProps> {
     );
     return subscription;
   }
+
+  static patch(
+    current: Subscription,
+    updates: Partial<SubscriptionProps>,
+    id?: string,
+  ): Subscription {
+    return Subscription.create(
+      {
+        ...current.props,
+        ...updates,
+        updatedAt: new Date(),
+      },
+      id ?? current.id,
+    );
+  }
 }

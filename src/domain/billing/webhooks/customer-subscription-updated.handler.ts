@@ -64,37 +64,13 @@ export class CustomerSubscriptionUpdatedHandler implements WebhookEventHandler {
     }
 
     await this.subscriptionRepository.update(
-      Subscription.create(
-        {
-          userId: subscription.userId,
-          provider: subscription.provider,
-          providerCustomerId: subscription.providerCustomerId,
-          providerSubscriptionId,
-          planId: subscription.planId,
-          planCode: subscription.planCode,
-          planName: subscription.planName,
-          priceCents: subscription.priceCents,
-          currency: subscription.currency,
-          billingInterval: subscription.billingInterval,
-          status: status ?? subscription.status,
-          billingType: subscription.billingType,
-          currentPeriodStart:
-            periodStart !== undefined
-              ? new Date(periodStart * 1000)
-              : subscription.currentPeriodStart,
-          currentPeriodEnd:
-            periodEnd !== undefined ? new Date(periodEnd * 1000) : subscription.currentPeriodEnd,
-          cancelAtPeriodEnd: cancelAtPeriodEnd ?? subscription.cancelAtPeriodEnd,
-          canceledAt:
-            canceledAt !== undefined ? new Date(canceledAt * 1000) : subscription.canceledAt,
-          scheduledPlanId: subscription.scheduledPlanId,
-          scheduledChangeAt: subscription.scheduledChangeAt,
-          hostedCheckoutUrl: subscription.hostedCheckoutUrl,
-          checkoutExpiresAt: subscription.checkoutExpiresAt,
-          pastDueSince: subscription.pastDueSince,
-        },
-        subscription.id,
-      ),
+      Subscription.patch(subscription, {
+        status: status ?? subscription.status,
+        ...(periodStart !== undefined ? { currentPeriodStart: new Date(periodStart * 1000) } : {}),
+        ...(periodEnd !== undefined ? { currentPeriodEnd: new Date(periodEnd * 1000) } : {}),
+        ...(cancelAtPeriodEnd !== undefined ? { cancelAtPeriodEnd } : {}),
+        ...(canceledAt !== undefined ? { canceledAt: new Date(canceledAt * 1000) } : {}),
+      }),
     );
 
     // Aplicar entitlements: atualiza users.plan_id + subscription status.

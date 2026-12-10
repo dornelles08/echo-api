@@ -111,4 +111,15 @@ export class Payment extends Entity<PaymentProps> {
     );
     return payment;
   }
+
+  static patch(current: Payment, updates: Partial<PaymentProps>, id?: string): Payment {
+    return Payment.create(
+      {
+        ...current.props,
+        ...updates,
+        updatedAt: new Date(),
+      },
+      id ?? current.id,
+    );
+  }
 }

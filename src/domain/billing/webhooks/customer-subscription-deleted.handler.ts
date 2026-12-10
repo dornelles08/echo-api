@@ -53,32 +53,11 @@ export class CustomerSubscriptionDeletedHandler implements WebhookEventHandler {
     }
 
     await this.subscriptionRepository.update(
-      Subscription.create(
-        {
-          userId: subscription.userId,
-          provider: subscription.provider,
-          providerCustomerId: subscription.providerCustomerId,
-          providerSubscriptionId,
-          planId: subscription.planId,
-          planCode: subscription.planCode,
-          planName: subscription.planName,
-          priceCents: subscription.priceCents,
-          currency: subscription.currency,
-          billingInterval: subscription.billingInterval,
-          status: "CANCELED",
-          billingType: subscription.billingType,
-          currentPeriodStart: subscription.currentPeriodStart,
-          currentPeriodEnd: subscription.currentPeriodEnd,
-          cancelAtPeriodEnd: false,
-          canceledAt: new Date(),
-          scheduledPlanId: subscription.scheduledPlanId,
-          scheduledChangeAt: subscription.scheduledChangeAt,
-          hostedCheckoutUrl: subscription.hostedCheckoutUrl,
-          checkoutExpiresAt: subscription.checkoutExpiresAt,
-          pastDueSince: subscription.pastDueSince,
-        },
-        subscription.id,
-      ),
+      Subscription.patch(subscription, {
+        status: "CANCELED",
+        cancelAtPeriodEnd: false,
+        canceledAt: new Date(),
+      }),
     );
 
     // Aplicar entitlements: usuário volta para Free.

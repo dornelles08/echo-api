@@ -113,32 +113,10 @@ export class InvoicePaymentActionRequiredHandler implements WebhookEventHandler 
 
     if (current && !current.pastDueSince && current.status !== "SUSPENDED") {
       await this.subscriptionRepository.update(
-        Subscription.create(
-          {
-            userId: current.userId,
-            provider: current.provider,
-            providerCustomerId: current.providerCustomerId,
-            providerSubscriptionId: current.providerSubscriptionId,
-            planId: current.planId,
-            planCode: current.planCode,
-            planName: current.planName,
-            priceCents: current.priceCents,
-            currency: current.currency,
-            billingInterval: current.billingInterval,
-            status: "PAST_DUE",
-            billingType: current.billingType,
-            currentPeriodStart: current.currentPeriodStart,
-            currentPeriodEnd: current.currentPeriodEnd,
-            cancelAtPeriodEnd: current.cancelAtPeriodEnd,
-            canceledAt: current.canceledAt,
-            scheduledPlanId: current.scheduledPlanId,
-            scheduledChangeAt: current.scheduledChangeAt,
-            hostedCheckoutUrl: current.hostedCheckoutUrl,
-            checkoutExpiresAt: current.checkoutExpiresAt,
-            pastDueSince: new Date(),
-          },
-          current.id,
-        ),
+        Subscription.patch(current, {
+          status: "PAST_DUE",
+          pastDueSince: new Date(),
+        }),
       );
     }
 
