@@ -1,9 +1,9 @@
 import { type Either, right } from "../../either";
 import { EntityNotFoundError } from "../../errors/entity-not-found.error";
+import type { UserRepository } from "../../user/repositories/user.repository";
 import { Media } from "../entities/Media";
 import type { MediaRepository } from "../repositories/media.repository";
 import type { QueueService } from "../services/queue.service";
-import type { UserRepository } from "../../user/repositories/user.repository";
 
 interface CreateMediaUseCaseRequest {
   filename: string;

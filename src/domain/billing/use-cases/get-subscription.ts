@@ -2,10 +2,10 @@ import type { Plan } from "../..";
 import { type Either, left, right } from "../../either";
 import type { EntityNotFoundError } from "../../errors/entity-not-found.error";
 import type { PlanRepository } from "../../plan/repositories/plan.repository";
+import type { UserRepository } from "../../user/repositories/user.repository";
 import { Subscription } from "../entities";
 import type { BillingCustomerRepository } from "../repositories/billing-customer.repository";
 import type { SubscriptionRepository } from "../repositories/subscription.repository";
-import type { UserRepository } from "../../user/repositories/user.repository";
 
 interface GetSubscriptionUseCaseRequest {
   userId: string;
@@ -43,9 +43,7 @@ export class GetSubscriptionUseCase {
 
       const now = new Date();
       const cycleStart = userWithPlan.cycleStart ?? now;
-      const cycleEnd =
-        userWithPlan.cycleEnd ??
-        new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      const cycleEnd = userWithPlan.cycleEnd ?? new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
       const virtualSubscription = Subscription.create(
         {

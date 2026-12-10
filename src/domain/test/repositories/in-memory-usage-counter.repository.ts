@@ -4,17 +4,11 @@ import { UsageCounter } from "../../usage";
 export class InMemoryUsageCounterRepository implements UsageCounterRepository {
   private counters: Map<string, UsageCounter> = new Map();
 
-  async getOrCreate(
-    userId: string,
-    cycleStart?: Date,
-    cycleEnd?: Date,
-  ): Promise<UsageCounter> {
+  async getOrCreate(userId: string, cycleStart?: Date, cycleEnd?: Date): Promise<UsageCounter> {
     let counter = this.counters.get(userId);
 
-    const resolvedCycleStart =
-      cycleStart ?? UsageCounter.getCurrentCycleDates().cycleStart;
-    const resolvedCycleEnd =
-      cycleEnd ?? UsageCounter.getCurrentCycleDates().cycleEnd;
+    const resolvedCycleStart = cycleStart ?? UsageCounter.getCurrentCycleDates().cycleStart;
+    const resolvedCycleEnd = cycleEnd ?? UsageCounter.getCurrentCycleDates().cycleEnd;
 
     if (!counter || counter.isExpired()) {
       counter = UsageCounter.create({

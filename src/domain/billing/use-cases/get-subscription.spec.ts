@@ -33,9 +33,7 @@ class FakeSubscriptionRepository {
   }
 
   async findLiveByUserId(userId: string): Promise<Subscription | null> {
-    const subs = Array.from(this.subscriptions.values()).filter(
-      (s) => s.userId === userId,
-    );
+    const subs = Array.from(this.subscriptions.values()).filter((s) => s.userId === userId);
     const liveStatuses = [
       "PENDING",
       "INCOMPLETE",

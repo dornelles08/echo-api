@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { InMemoryPlanRepository, InMemoryUserRepository, makePlanFactory, makeUserFactory } from "../../test";
+import {
+  InMemoryPlanRepository,
+  InMemoryUserRepository,
+  makePlanFactory,
+  makeUserFactory,
+} from "../../test";
 import { FetchPlansUseCase } from "./fetch-plans";
 
 describe("Fetch Plans Use Case", () => {

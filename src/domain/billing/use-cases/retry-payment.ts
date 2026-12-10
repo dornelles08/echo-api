@@ -2,11 +2,11 @@ import type { Plan } from "../..";
 import { type Either, left, right } from "../../either";
 import type { EntityNotFoundError } from "../../errors/entity-not-found.error";
 import type { PlanRepository } from "../../plan/repositories/plan.repository";
+import type { UserRepository } from "../../user/repositories/user.repository";
 import type { Subscription } from "../entities";
-import type { ApplyEntitlementsUseCase } from "./apply-entitlements";
 import type { BillingGateway } from "../gateways/billing-gateway.port";
 import type { SubscriptionRepository } from "../repositories/subscription.repository";
-import type { UserRepository } from "../../user/repositories/user.repository";
+import type { ApplyEntitlementsUseCase } from "./apply-entitlements";
 
 interface RetryPaymentRequest {
   userId: string;
@@ -22,10 +22,7 @@ export interface RetryPaymentResponse {
   message: string;
 }
 
-export type RetryPaymentUseCaseResponse = Either<
-  EntityNotFoundError | Error,
-  RetryPaymentResponse
->;
+export type RetryPaymentUseCaseResponse = Either<EntityNotFoundError | Error, RetryPaymentResponse>;
 
 export class RetryPaymentUseCase {
   constructor(
@@ -36,13 +33,9 @@ export class RetryPaymentUseCase {
     private readonly applyEntitlements: ApplyEntitlementsUseCase,
   ) {}
 
-  async execute({
-    userId,
-  }: RetryPaymentRequest): Promise<RetryPaymentUseCaseResponse> {
+  async execute({ userId }: RetryPaymentRequest): Promise<RetryPaymentUseCaseResponse> {
     // 1. Buscar assinatura viva do usuário (PENDING, INCOMPLETE, etc.)
-    const subscription = await this.subscriptionRepository.findLiveByUserId(
-      userId,
-    );
+    const subscription = await this.subscriptionRepository.findLiveByUserId(userId);
 
     if (!subscription) {
       return right({
@@ -113,8 +106,7 @@ export class RetryPaymentUseCase {
             planId: subscription.planId,
             planName: subscription.planName,
             checkoutUrl: null,
-            message:
-              "O pagamento foi cancelado ou falhou no Stripe. Crie um novo checkout.",
+            message: "O pagamento foi cancelado ou falhou no Stripe. Crie um novo checkout.",
           });
         }
 
@@ -127,8 +119,7 @@ export class RetryPaymentUseCase {
             planId: subscription.planId,
             planName: subscription.planName,
             checkoutUrl: null,
-            message:
-              "O pagamento ainda não foi confirmado no Stripe. Crie um novo checkout.",
+            message: "O pagamento ainda não foi confirmado no Stripe. Crie um novo checkout.",
           });
         }
 
@@ -155,8 +146,7 @@ export class RetryPaymentUseCase {
         planId: subscription.planId,
         planName: subscription.planName,
         checkoutUrl: null,
-        message:
-          "Não foi possível consultar o status no Stripe. Crie um novo checkout.",
+        message: "Não foi possível consultar o status no Stripe. Crie um novo checkout.",
       });
     }
 

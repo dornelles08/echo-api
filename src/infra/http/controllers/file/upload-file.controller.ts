@@ -1,8 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
-
+import { makeUploadRepository } from "../../../factories/file/upload.repository.factory";
 import { makeUploadFileUseCase } from "../../../factories/file/upload-file.factory";
 import { handleUseCaseError } from "../../handlers/handle-use-case-error";
-import { makeUploadRepository } from "../../../factories/file/upload.repository.factory";
 
 const ALLOWED_MIME_TYPES = [
   "audio/mpeg",

@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { EntityNotFoundError } from "../../errors/entity-not-found.error";
 import { BillingWebhookEvent } from "../entities/BillingWebhookEvent";
-import type {
-  BillingCustomerRepository,
-} from "../repositories/billing-customer.repository";
+import type { BillingCustomerRepository } from "../repositories/billing-customer.repository";
 import type { PaymentRepository } from "../repositories/payment.repository";
 import type { SubscriptionRepository } from "../repositories/subscription.repository";
 import { CheckoutSessionCompletedHandler } from "./checkout-session-completed.handler";
@@ -27,16 +25,11 @@ class FakeSubscriptionRepository implements SubscriptionRepository {
     return this.subscriptions.get(id) ?? null;
   }
 
-  async findByProviderSubscriptionId(
-    _providerSubscriptionId: string,
-  ): Promise<any | null> {
+  async findByProviderSubscriptionId(_providerSubscriptionId: string): Promise<any | null> {
     return null;
   }
 
-  async findByProviderCustomerId(
-    _provider: string,
-    _providerCustomerId: string,
-  ): Promise<any[]> {
+  async findByProviderCustomerId(_provider: string, _providerCustomerId: string): Promise<any[]> {
     return [];
   }
 
@@ -120,10 +113,7 @@ class FakeApplyEntitlements {
   calls: Array<{ userId: string; subscriptionId: string }> = [];
   shouldFail = false;
 
-  async execute({
-    userId,
-    subscriptionId,
-  }: { userId: string; subscriptionId: string }) {
+  async execute({ userId, subscriptionId }: { userId: string; subscriptionId: string }) {
     this.calls.push({ userId, subscriptionId });
     if (this.shouldFail) {
       return { isLeft: () => true, isRight: () => false, value: new Error("fail") } as any;
@@ -133,14 +123,16 @@ class FakeApplyEntitlements {
 }
 
 /* ------------------------------------------------------------------ */
-/| Helpers                                                            */
+/| Helpers {59,}/;
 /* ------------------------------------------------------------------ */
 
-function makeEvent(overrides: Partial<{
-  id: string;
-  type: string;
-  payload: Record<string, unknown>;
-}> = {}): BillingWebhookEvent {
+function makeEvent(
+  overrides: Partial<{
+    id: string;
+    type: string;
+    payload: Record<string, unknown>;
+  }> = {},
+): BillingWebhookEvent {
   return BillingWebhookEvent.create(
     {
       provider: "stripe",
@@ -156,7 +148,7 @@ function makeEvent(overrides: Partial<{
 }
 
 /* ------------------------------------------------------------------ */
-/| Testes de endurecimento (T4.6)                                    */
+/| Testes de endurecimento (T4.6) {35,}/;
 /* ------------------------------------------------------------------ */
 
 describe("Webhook endurance (T4.6)", () => {

@@ -1,9 +1,9 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 
 import { createMediaSchema } from "../../../../contracts";
+import { makeUploadRepository } from "../../../factories/file/upload.repository.factory";
 import { makeCreateMediaUseCase } from "../../../factories/media/create-media.factory";
 import { handleUseCaseError } from "../../handlers/handle-use-case-error";
-import { makeUploadRepository } from "../../../factories/file/upload.repository.factory";
 
 export async function createMedia(request: FastifyRequest, reply: FastifyReply) {
   const { filename, url, storageKey, prompt, tags, type, language, duration, uploadId } =

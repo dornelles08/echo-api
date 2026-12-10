@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { InMemoryMediaRepository, MemoryQueueService } from "../../test";
+import { makePlanFactory } from "../../test/factories/make-plan";
 import { InMemoryPlanRepository } from "../../test/repositories/in-memory-plan.repository";
 import { InMemoryUserRepository } from "../../test/repositories/in-memory-user.repository";
-import { makePlanFactory } from "../../test/factories/make-plan";
 import { CreateMediaUseCase } from "./create-media";
 
 let inMemoryMediaRepository: InMemoryMediaRepository;
@@ -23,9 +23,7 @@ describe("Create Media", () => {
         "plan-1",
       ),
     );
-    inMemoryUserRepository = new InMemoryUserRepository(
-      inMemoryPlanRepository,
-    );
+    inMemoryUserRepository = new InMemoryUserRepository(inMemoryPlanRepository);
     // Registra um usuário com o plano.
     inMemoryUserRepository.items.push({
       id: "user-123",

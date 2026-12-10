@@ -299,9 +299,7 @@ export class UploadFileUseCase {
       );
 
       if (!reserved) {
-        return left(
-          new UnknowError(new Error("Falha ao reservar minutos de uso.")),
-        );
+        return left(new UnknowError(new Error("Falha ao reservar minutos de uso.")));
       }
 
       return right({ file, duration: durationSeconds });

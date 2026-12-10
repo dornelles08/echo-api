@@ -39,10 +39,7 @@ export interface PaymentStatusResponse {
   message: string;
 }
 
-export type PaymentStatusUseCaseResponse = Either<
-  EntityNotFoundError,
-  PaymentStatusResponse
->;
+export type PaymentStatusUseCaseResponse = Either<EntityNotFoundError, PaymentStatusResponse>;
 
 export class PaymentStatusUseCase {
   constructor(
@@ -51,9 +48,7 @@ export class PaymentStatusUseCase {
     private readonly billingGateway: BillingGateway,
   ) {}
 
-  async execute({
-    userId,
-  }: PaymentStatusRequest): Promise<PaymentStatusUseCaseResponse> {
+  async execute({ userId }: PaymentStatusRequest): Promise<PaymentStatusUseCaseResponse> {
     const subscription = await this.subscriptionRepository.findLiveByUserId(userId);
 
     if (!subscription) {
@@ -105,16 +100,14 @@ export class PaymentStatusUseCase {
 
         if (stripeStatus === "active" || stripeStatus === "trialing") {
           canActivate = true;
-          message =
-            "Pagamento confirmado no Stripe. O plano será ativado ao resolver.";
+          message = "Pagamento confirmado no Stripe. O plano será ativado ao resolver.";
         } else if (stripeStatus === "canceled" || stripeStatus === "unpaid") {
           canRetry = true;
           message =
             "O pagamento foi cancelado ou falhou no Stripe. É necessário contratar novamente.";
         } else if (stripeStatus === "incomplete" || stripeStatus === "incomplete_expired") {
           canRetry = true;
-          message =
-            "O pagamento ainda não foi confirmado no Stripe. Tente novamente ou aguarde.";
+          message = "O pagamento ainda não foi confirmado no Stripe. Tente novamente ou aguarde.";
         } else {
           canRetry = true;
           message = `Status no Stripe: ${stripe.status}.`;
@@ -125,9 +118,7 @@ export class PaymentStatusUseCase {
     // Se não conseguimos consultar por subscription, tentar por checkout session
     if (!stripeInfo.subscriptionId && subscription.hostedCheckoutUrl) {
       // Extrair o ID da sessão de checkout da URL (formato: .../pay/cs_test_...)
-      const checkoutSessionMatch = subscription.hostedCheckoutUrl.match(
-        /cs_[a-zA-Z0-9]+/,
-      );
+      const checkoutSessionMatch = subscription.hostedCheckoutUrl.match(/cs_[a-zA-Z0-9]+/);
       if (checkoutSessionMatch) {
         // Não temos retrieve de checkout session no gateway, então marcamos como retry possível
         canRetry = true;

@@ -1,11 +1,7 @@
 import type { UsageCounter } from "../entities/UsageCounter";
 
 export interface UsageCounterRepository {
-  getOrCreate(
-    userId: string,
-    cycleStart?: Date,
-    cycleEnd?: Date,
-  ): Promise<UsageCounter>;
+  getOrCreate(userId: string, cycleStart?: Date, cycleEnd?: Date): Promise<UsageCounter>;
   increment(id: string, minutes: number): Promise<void>;
   findByUserId(userId: string): Promise<UsageCounter | null>;
   /**

@@ -34,7 +34,11 @@ describe("GET /plans", () => {
   });
 
   it("filters plans by name", async () => {
-    const response = await app.inject({ method: "GET", url: "/plans?name=Pro", headers: headers() });
+    const response = await app.inject({
+      method: "GET",
+      url: "/plans?name=Pro",
+      headers: headers(),
+    });
 
     expect(response.statusCode).toBe(200);
 
@@ -43,7 +47,11 @@ describe("GET /plans", () => {
   });
 
   it("returns an empty list when the name matches nothing", async () => {
-    const response = await app.inject({ method: "GET", url: "/plans?name=Nope", headers: headers() });
+    const response = await app.inject({
+      method: "GET",
+      url: "/plans?name=Nope",
+      headers: headers(),
+    });
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ plans: [] });
@@ -52,7 +60,11 @@ describe("GET /plans", () => {
   it("filters plans by isActive=true", async () => {
     await e2eSql()`UPDATE plans SET is_active = false WHERE name = 'Pro'`;
 
-    const response = await app.inject({ method: "GET", url: "/plans?isActive=true", headers: headers() });
+    const response = await app.inject({
+      method: "GET",
+      url: "/plans?isActive=true",
+      headers: headers(),
+    });
 
     const { plans } = response.json() as { plans: Array<{ name: string }> };
     expect(plans.map((plan) => plan.name)).toEqual(["Free", "Starter", "Business"]);
@@ -61,14 +73,22 @@ describe("GET /plans", () => {
   it("filters plans by isActive=false", async () => {
     await e2eSql()`UPDATE plans SET is_active = false WHERE name = 'Pro'`;
 
-    const response = await app.inject({ method: "GET", url: "/plans?isActive=false", headers: headers() });
+    const response = await app.inject({
+      method: "GET",
+      url: "/plans?isActive=false",
+      headers: headers(),
+    });
 
     const { plans } = response.json() as { plans: Array<{ name: string }> };
     expect(plans.map((plan) => plan.name)).toEqual(["Pro"]);
   });
 
   it("returns 400 for an invalid isActive value", async () => {
-    const response = await app.inject({ method: "GET", url: "/plans?isActive=yes", headers: headers() });
+    const response = await app.inject({
+      method: "GET",
+      url: "/plans?isActive=yes",
+      headers: headers(),
+    });
 
     expect(response.statusCode).toBe(400);
   });
