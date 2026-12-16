@@ -13,6 +13,15 @@ const envSchema = z.object({
 
   REDIS_HOST: z.string().default("localhost"),
   REDIS_PORT: z.coerce.number().default(6379),
+  // Opcionais: string vazia (ex.: .env.example) vira undefined para não enviar AUTH vazio ao Redis.
+  REDIS_USERNAME: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined),
+  REDIS_PASSWORD: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined),
 
   JWT_SECRET: z.string().default("dev-jwt-secret-change-me"),
   JWT_EXPIRES_IN: z.string().default("1h"),

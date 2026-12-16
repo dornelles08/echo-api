@@ -225,7 +225,7 @@ Para pular os hooks pontualmente (não recomendado): `git commit --no-verify` / 
 | `CLIENT_ORIGIN` | origens permitidas no CORS (separadas por vírgula, com suporte a `*`, ex.: `http://localhost:*`) |
 | `DATABASE_URL` | connection string do PostgreSQL |
 | `DATABASE_POOL_SIZE` | tamanho do pool (default `10`) |
-| `REDIS_HOST` / `REDIS_PORT` | conexão do BullMQ |
+| `REDIS_HOST` / `REDIS_PORT` / `REDIS_USERNAME` / `REDIS_PASSWORD` | conexão do BullMQ (username/password opcionais — AUTH/ACL) |
 | `JWT_SECRET` | segredo dos tokens |
 | `JWT_EXPIRES_IN` | validade do access token (default `1h`) |
 | `JWT_REFRESH_EXPIRES_IN` | validade do refresh token (default `7d`) |

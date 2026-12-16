@@ -50,6 +50,8 @@ export async function checkHealth(): Promise<HealthReport> {
       } else {
         const redis = createClient({
           url: `redis://${env.REDIS_HOST}:${env.REDIS_PORT}`,
+          username: env.REDIS_USERNAME,
+          password: env.REDIS_PASSWORD,
           socket: { connectTimeout: 2000 },
         });
         await redis.connect();
