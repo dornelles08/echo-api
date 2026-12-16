@@ -28,6 +28,10 @@ import { isSentryEnabled } from "./infra/libs/sentry";
 export async function buildApp() {
   const app = fastify({
     loggerInstance: env.NODE_ENV !== "test" ? createLogger("echo-api") : undefined,
+    // Atrás do nginx do homelab (única entrada em prod): honrar X-Forwarded-For
+    // para o rate-limit por IP enxergar o cliente real, não o IP do proxy.
+    // Seguro porque a porta 3333 não é publicada (compose prod usa `expose`).
+    trustProxy: true,
   });
 
   if (isSentryEnabled) {
@@ -79,22 +83,27 @@ export async function buildApp() {
   });
   await app.register(fastifyCookie);
 
-  await app.register(fileRoutes, { prefix: "/files" });
-  await app.register(mediaRoutes, { prefix: "/medias" });
-  await app.register(userRoutes);
-  await app.register(authProvidersRoutes);
-  await app.register(authRoutes);
-  await app.register(authLogoutRoutes);
-  await app.register(tagRoutes, { prefix: "/tags" });
-  await app.register(summaryTemplateRoutes);
-  await app.register(planRoutes, { prefix: "/plans" });
-  await app.register(stripeWebhookRoutes);
-  await app.register(billingRoutes);
+  await app.register(
+    async (apiApp) => {
+      await apiApp.register(fileRoutes, { prefix: "/files" });
+      await apiApp.register(mediaRoutes, { prefix: "/medias" });
+      await apiApp.register(userRoutes);
+      await apiApp.register(authProvidersRoutes);
+      await apiApp.register(authRoutes);
+      await apiApp.register(authLogoutRoutes);
+      await apiApp.register(tagRoutes, { prefix: "/tags" });
+      await apiApp.register(summaryTemplateRoutes);
+      await apiApp.register(planRoutes, { prefix: "/plans" });
+      await apiApp.register(stripeWebhookRoutes);
+      await apiApp.register(billingRoutes);
 
-  app.get("/health", async () => {
-    const report = await checkHealth();
-    return report;
-  });
+      apiApp.get("/health", async () => {
+        const report = await checkHealth();
+        return report;
+      });
+    },
+    { prefix: "/api" },
+  );
 
   return app;
 }

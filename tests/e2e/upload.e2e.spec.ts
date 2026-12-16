@@ -14,7 +14,7 @@ async function uploadFile(
 
   return app.inject({
     method: "POST",
-    url: "/files/upload",
+    url: "/api/files/upload",
     headers: { authorization: `Bearer ${token}`, ...headers },
     payload,
   });
@@ -23,7 +23,7 @@ async function uploadFile(
 async function getUserId(app: TestApp, token: string): Promise<string> {
   const response = await app.inject({
     method: "GET",
-    url: "/me",
+    url: "/api/me",
     headers: { authorization: `Bearer ${token}` },
   });
 
@@ -31,7 +31,7 @@ async function getUserId(app: TestApp, token: string): Promise<string> {
   return user.id;
 }
 
-describe("POST /files/upload", () => {
+describe("POST /api/files/upload", () => {
   const app = useTestApp();
 
   it("returns 401 without a token", async () => {
@@ -43,7 +43,7 @@ describe("POST /files/upload", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: "/files/upload",
+      url: "/api/files/upload",
       headers,
       payload,
     });
@@ -80,7 +80,7 @@ describe("POST /files/upload", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: "/files/upload",
+      url: "/api/files/upload",
       headers: {
         authorization: `Bearer ${user.token}`,
         "content-type": "multipart/form-data; boundary=----echo-e2e-boundary",

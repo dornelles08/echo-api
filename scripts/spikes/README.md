@@ -11,7 +11,7 @@ Este diretório contém o harness do spike descartável de assinaturas. Ele serv
 - [x] Confirmar moeda padrão: **BRL**.
 - [ ] Habilitar pagamentos com **cartão de crédito** — `charges_enabled: false`, `details_submitted: false` (onboarding nunca iniciado).
 - [x] Criar uma chave secreta de **test mode** (`sk_test_...`).
-- [ ] Criar o endpoint de webhook de test mode apontando para `https://<túnel>/webhooks/stripe` e copiar o `whsec_...`.
+- [ ] Criar o endpoint de webhook de test mode apontando para `https://<túnel>/api/webhooks/stripe` e copiar o `whsec_...`.
 - [x] Registrar as chaves no gerenciador de segredos (nunca no repositório):
   - `STRIPE_SECRET_KEY`
   - `STRIPE_WEBHOOK_SECRET` (via `stripe listen --print-secret`)
@@ -27,7 +27,7 @@ Use o Stripe CLI para encaminhar eventos:
 
 ```bash
 stripe login
-stripe listen --forward-to localhost:3333/webhooks/stripe
+stripe listen --forward-to localhost:3333/api/webhooks/stripe
 ```
 
 O `stripe listen` imprime um `whsec_...`; para obter só o segredo sem abrir o listener:

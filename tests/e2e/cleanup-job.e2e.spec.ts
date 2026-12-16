@@ -32,7 +32,7 @@ async function uploadWavAndCreateMedia(app: TestApp, token: string) {
 
   const uploadResponse = await app.inject({
     method: "POST",
-    url: "/files/upload",
+    url: "/api/files/upload",
     headers: { authorization: `Bearer ${token}`, ...headers },
     payload,
   });
@@ -43,7 +43,7 @@ async function uploadWavAndCreateMedia(app: TestApp, token: string) {
 
   const createResponse = await app.inject({
     method: "POST",
-    url: "/medias",
+    url: "/api/medias",
     headers: { authorization: `Bearer ${token}` },
     payload: {
       filename: "retention-me.wav",
@@ -112,7 +112,7 @@ describe("expired files cleanup job (e2e)", () => {
       // Media record itself is preserved.
       const mediaResponse = await app.inject({
         method: "GET",
-        url: `/medias/${mediaId}`,
+        url: `/api/medias/${mediaId}`,
         headers: { authorization: `Bearer ${user.token}` },
       });
       expect(mediaResponse.statusCode).toBe(200);

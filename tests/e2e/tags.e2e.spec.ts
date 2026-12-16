@@ -13,17 +13,17 @@ async function uploadFile(
 
   return app.inject({
     method: "POST",
-    url: "/files/upload",
+    url: "/api/files/upload",
     headers: { authorization: `Bearer ${token}`, ...headers },
     payload,
   });
 }
 
-describe("GET /tags", () => {
+describe("GET /api/tags", () => {
   const app = useTestApp();
 
   async function createMedia(token: string, tags: string[]) {
-    // T5.3: POST /medias exige uploadId válido. Faz upload primeiro.
+    // T5.3: POST /api/medias exige uploadId válido. Faz upload primeiro.
     const uploadResponse = await uploadFile(app, token, {
       filename: "audio.mp3",
       contentType: "audio/mpeg",
@@ -36,7 +36,7 @@ describe("GET /tags", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: "/medias",
+      url: "/api/medias",
       headers: { authorization: `Bearer ${token}` },
       payload: {
         filename: "audio.mp3",
@@ -55,7 +55,7 @@ describe("GET /tags", () => {
   }
 
   it("returns 401 without a token", async () => {
-    const response = await app.inject({ method: "GET", url: "/tags" });
+    const response = await app.inject({ method: "GET", url: "/api/tags" });
 
     expect(response.statusCode).toBe(401);
   });
@@ -65,7 +65,7 @@ describe("GET /tags", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/tags",
+      url: "/api/tags",
       headers: { authorization: `Bearer ${user.token}` },
     });
 
@@ -82,7 +82,7 @@ describe("GET /tags", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/tags",
+      url: "/api/tags",
       headers: { authorization: `Bearer ${user.token}` },
     });
 
@@ -99,7 +99,7 @@ describe("GET /tags", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/tags",
+      url: "/api/tags",
       headers: { authorization: `Bearer ${alice.token}` },
     });
 

@@ -16,7 +16,7 @@ async function uploadFile(
 
   return app.inject({
     method: "POST",
-    url: "/files/upload",
+    url: "/api/files/upload",
     headers: { authorization: `Bearer ${token}`, ...headers },
     payload,
   });
@@ -27,7 +27,7 @@ async function createMedia(
   user: TestUser,
   overrides: Record<string, unknown> = {},
 ): Promise<{ mediaId: string }> {
-  // T5.3: POST /medias exige uploadId válido. Faz upload primeiro.
+  // T5.3: POST /api/medias exige uploadId válido. Faz upload primeiro.
   const uploadResponse = await uploadFile(app, user.token, {
     filename: "audio.mp3",
     contentType: "audio/mpeg",
@@ -40,7 +40,7 @@ async function createMedia(
 
   const response = await app.inject({
     method: "POST",
-    url: "/medias",
+    url: "/api/medias",
     headers: { authorization: `Bearer ${user.token}` },
     payload: {
       filename: "audio.mp3",
@@ -58,7 +58,7 @@ async function createMedia(
   return response.json() as { mediaId: string };
 }
 
-describe("POST /medias", () => {
+describe("POST /api/medias", () => {
   const app = useTestApp();
 
   it("creates a media and returns 201 with the mediaId", async () => {
@@ -74,7 +74,7 @@ describe("POST /medias", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: "/medias",
+      url: "/api/medias",
       headers: { authorization: `Bearer ${user.token}` },
       payload: {
         filename: "audio.mp3",
@@ -107,7 +107,7 @@ describe("POST /medias", () => {
   it("returns 401 without a token", async () => {
     const response = await app.inject({
       method: "POST",
-      url: "/medias",
+      url: "/api/medias",
       payload: {
         filename: "audio.mp3",
         url: "http://example.com/audio.mp3",
@@ -125,7 +125,7 @@ describe("POST /medias", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: "/medias",
+      url: "/api/medias",
       headers: { authorization: `Bearer ${user.token}` },
       payload: { filename: "audio.mp3" },
     });
@@ -139,7 +139,7 @@ describe("POST /medias", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: "/medias",
+      url: "/api/medias",
       headers: { authorization: `Bearer ${user.token}` },
       payload: {
         filename: "audio.mp3",
@@ -158,7 +158,7 @@ describe("POST /medias", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: "/medias",
+      url: "/api/medias",
       headers: { authorization: `Bearer ${user.token}` },
       payload: {
         filename: "doc.pdf",
@@ -173,7 +173,7 @@ describe("POST /medias", () => {
   });
 });
 
-describe("GET /medias", () => {
+describe("GET /api/medias", () => {
   const app = useTestApp();
 
   it("returns a paginated collection of the user's medias", async () => {
@@ -184,7 +184,7 @@ describe("GET /medias", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/medias",
+      url: "/api/medias",
       headers: { authorization: `Bearer ${user.token}` },
     });
 
@@ -208,7 +208,7 @@ describe("GET /medias", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/medias",
+      url: "/api/medias",
       headers: { authorization: `Bearer ${alice.token}` },
     });
 
@@ -224,7 +224,7 @@ describe("GET /medias", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/medias?type=video",
+      url: "/api/medias?type=video",
       headers: { authorization: `Bearer ${user.token}` },
     });
 
@@ -239,7 +239,7 @@ describe("GET /medias", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/medias?status=transcribed",
+      url: "/api/medias?status=transcribed",
       headers: { authorization: `Bearer ${user.token}` },
     });
 
@@ -256,7 +256,7 @@ describe("GET /medias", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/medias?language=pt-BR",
+      url: "/api/medias?language=pt-BR",
       headers: { authorization: `Bearer ${user.token}` },
     });
 
@@ -273,7 +273,7 @@ describe("GET /medias", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/medias?tags=education,music",
+      url: "/api/medias?tags=education,music",
       headers: { authorization: `Bearer ${user.token}` },
     });
 
@@ -293,12 +293,12 @@ describe("GET /medias", () => {
 
     const page1 = await app.inject({
       method: "GET",
-      url: "/medias?page=1&perPage=2",
+      url: "/api/medias?page=1&perPage=2",
       headers: { authorization: `Bearer ${user.token}` },
     });
     const page3 = await app.inject({
       method: "GET",
-      url: "/medias?page=3&perPage=2",
+      url: "/api/medias?page=3&perPage=2",
       headers: { authorization: `Bearer ${user.token}` },
     });
 
@@ -328,7 +328,7 @@ describe("GET /medias", () => {
   });
 });
 
-describe("GET /medias/:mediaId", () => {
+describe("GET /api/medias/:mediaId", () => {
   const app = useTestApp();
 
   it("returns the media detail", async () => {
@@ -337,7 +337,7 @@ describe("GET /medias/:mediaId", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: `/medias/${mediaId}`,
+      url: `/api/medias/${mediaId}`,
       headers: { authorization: `Bearer ${user.token}` },
     });
 
@@ -358,7 +358,7 @@ describe("GET /medias/:mediaId", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/medias/123e4567-e89b-12d3-a456-426655440000",
+      url: "/api/medias/123e4567-e89b-12d3-a456-426655440000",
       headers: { authorization: `Bearer ${user.token}` },
     });
 
@@ -372,7 +372,7 @@ describe("GET /medias/:mediaId", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: `/medias/${mediaId}`,
+      url: `/api/medias/${mediaId}`,
       headers: { authorization: `Bearer ${bob.token}` },
     });
 
@@ -384,7 +384,7 @@ describe("GET /medias/:mediaId", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/medias/not-a-uuid",
+      url: "/api/medias/not-a-uuid",
       headers: { authorization: `Bearer ${user.token}` },
     });
 
@@ -392,7 +392,7 @@ describe("GET /medias/:mediaId", () => {
   });
 });
 
-describe("POST /medias/:mediaId/summary", () => {
+describe("POST /api/medias/:mediaId/summary", () => {
   const app = useTestApp();
 
   it("returns 400 when the media has not been transcribed yet", async () => {
@@ -401,7 +401,7 @@ describe("POST /medias/:mediaId/summary", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: `/medias/${mediaId}/summary`,
+      url: `/api/medias/${mediaId}/summary`,
       headers: { authorization: `Bearer ${user.token}` },
       payload: { prompt: "Resuma o conteúdo" },
     });
@@ -421,7 +421,7 @@ describe("POST /medias/:mediaId/summary", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: `/medias/${mediaId}/summary`,
+      url: `/api/medias/${mediaId}/summary`,
       headers: { authorization: `Bearer ${user.token}` },
       payload: { prompt: "Resuma o conteúdo", instructions: "Use no máximo 5 tópicos" },
     });
@@ -447,7 +447,7 @@ describe("POST /medias/:mediaId/summary", () => {
 
     const first = await app.inject({
       method: "POST",
-      url: `/medias/${mediaId}/summary`,
+      url: `/api/medias/${mediaId}/summary`,
       headers: { authorization: `Bearer ${user.token}` },
       payload: { prompt: "Primeiro resumo" },
     });
@@ -455,7 +455,7 @@ describe("POST /medias/:mediaId/summary", () => {
 
     const second = await app.inject({
       method: "POST",
-      url: `/medias/${mediaId}/summary`,
+      url: `/api/medias/${mediaId}/summary`,
       headers: { authorization: `Bearer ${user.token}` },
       payload: { prompt: "Segundo resumo" },
     });
@@ -473,7 +473,7 @@ describe("POST /medias/:mediaId/summary", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: "/medias/123e4567-e89b-12d3-a456-426655440000/summary",
+      url: "/api/medias/123e4567-e89b-12d3-a456-426655440000/summary",
       headers: { authorization: `Bearer ${user.token}` },
       payload: { prompt: "Resuma" },
     });
@@ -489,7 +489,7 @@ describe("POST /medias/:mediaId/summary", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: `/medias/${mediaId}/summary`,
+      url: `/api/medias/${mediaId}/summary`,
       headers: { authorization: `Bearer ${bob.token}` },
       payload: { prompt: "Resuma" },
     });
@@ -505,7 +505,7 @@ describe("POST /medias/:mediaId/summary", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: `/medias/${mediaId}/summary`,
+      url: `/api/medias/${mediaId}/summary`,
       headers: { authorization: `Bearer ${user.token}` },
       payload: { prompt: "" },
     });
@@ -520,7 +520,7 @@ describe("POST /medias/:mediaId/summary", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: `/medias/${mediaId}/summary`,
+      url: `/api/medias/${mediaId}/summary`,
       headers: { authorization: `Bearer ${user.token}` },
       payload: { prompt: "Resuma", instructions: "x".repeat(2001) },
     });
@@ -533,7 +533,7 @@ describe("POST /medias/:mediaId/summary", () => {
 
     const response = await app.inject({
       method: "POST",
-      url: "/medias/not-a-uuid/summary",
+      url: "/api/medias/not-a-uuid/summary",
       headers: { authorization: `Bearer ${user.token}` },
       payload: { prompt: "Resuma" },
     });

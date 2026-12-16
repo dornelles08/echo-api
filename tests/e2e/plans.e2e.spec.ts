@@ -4,7 +4,7 @@ import { registerAndLogin } from "./helpers/auth";
 import { useTestApp } from "./helpers/test-app";
 import { e2eSql } from "./helpers/test-db";
 
-describe("GET /plans", () => {
+describe("GET /api/plans", () => {
   const app = useTestApp();
   let token: string;
 
@@ -16,7 +16,7 @@ describe("GET /plans", () => {
   const headers = () => ({ authorization: `Bearer ${token}` });
 
   it("lists the seeded plans ordered by monthly minutes limit", async () => {
-    const response = await app.inject({ method: "GET", url: "/plans", headers: headers() });
+    const response = await app.inject({ method: "GET", url: "/api/plans", headers: headers() });
 
     expect(response.statusCode).toBe(200);
 
@@ -36,7 +36,7 @@ describe("GET /plans", () => {
   it("filters plans by name", async () => {
     const response = await app.inject({
       method: "GET",
-      url: "/plans?name=Pro",
+      url: "/api/plans?name=Pro",
       headers: headers(),
     });
 
@@ -49,7 +49,7 @@ describe("GET /plans", () => {
   it("returns an empty list when the name matches nothing", async () => {
     const response = await app.inject({
       method: "GET",
-      url: "/plans?name=Nope",
+      url: "/api/plans?name=Nope",
       headers: headers(),
     });
 
@@ -62,7 +62,7 @@ describe("GET /plans", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/plans?isActive=true",
+      url: "/api/plans?isActive=true",
       headers: headers(),
     });
 
@@ -75,7 +75,7 @@ describe("GET /plans", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/plans?isActive=false",
+      url: "/api/plans?isActive=false",
       headers: headers(),
     });
 
@@ -86,7 +86,7 @@ describe("GET /plans", () => {
   it("returns 400 for an invalid isActive value", async () => {
     const response = await app.inject({
       method: "GET",
-      url: "/plans?isActive=yes",
+      url: "/api/plans?isActive=yes",
       headers: headers(),
     });
 
@@ -94,11 +94,11 @@ describe("GET /plans", () => {
   });
 });
 
-describe("GET /summary-templates", () => {
+describe("GET /api/summary-templates", () => {
   const app = useTestApp();
 
   it("returns 401 without a token", async () => {
-    const response = await app.inject({ method: "GET", url: "/summary-templates" });
+    const response = await app.inject({ method: "GET", url: "/api/summary-templates" });
 
     expect(response.statusCode).toBe(401);
   });
@@ -108,7 +108,7 @@ describe("GET /summary-templates", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/summary-templates",
+      url: "/api/summary-templates",
       headers: { authorization: `Bearer ${user.token}` },
     });
 

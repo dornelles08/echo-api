@@ -8,7 +8,7 @@ import { e2eSql } from "./helpers/test-db";
 async function getUserId(app: TestApp, token: string): Promise<string> {
   const response = await app.inject({
     method: "GET",
-    url: "/me",
+    url: "/api/me",
     headers: { authorization: `Bearer ${token}` },
   });
   const { user } = response.json() as { user: { id: string } };
@@ -24,7 +24,7 @@ async function uploadFile(
 
   return app.inject({
     method: "POST",
-    url: "/files/upload",
+    url: "/api/files/upload",
     headers: { authorization: `Bearer ${token}`, ...headers },
     payload,
   });

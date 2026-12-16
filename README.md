@@ -255,28 +255,33 @@ Regras:
 
 ## Endpoints
 
-Autenticação:
+Todas as rotas HTTP ficam sob o prefixo `/api` (no homelab, atrás do proxy reverso, o caminho externo é `/echo/api/...`).
 
-- `POST /users` — cria usuário e atribui o plano `Free`
-- `POST /authenticate` — retorna `{ token }` e seta o cookie `refreshToken`
-- `POST /refresh-token` — renova o access token usando o cookie
-- `GET /me` — perfil + plano + minutos usados no ciclo
+Autenticação (BetterAuth):
+
+- `GET|POST /api/auth/*` — sign-up/sign-in/sign-out/sessão via cookie httpOnly (client `better-auth`)
+- `POST /api/auth/logout` — revoga o refresh token
+- `GET /api/auth/providers` — providers sociais configurados
+- `GET /api/me` — perfil + plano + minutos usados no ciclo
+- `GET|POST /api/me/subscription/*` — assinatura, checkout, portal, pagamentos
 
 Arquivos e mídias:
 
-- `POST /files/upload` — multipart; retorna `{ url, key, filename, duration }`
-- `POST /medias` — cria a mídia e publica na fila de transcrição
-- `GET /medias` — lista com filtros (`type`, `status`, `language`, `tags`) e paginação
-- `GET /medias/:mediaId` — detalhe (404 quando não encontrada)
-- `POST /medias/:mediaId/summary` — publica job de resumo (`prompt` + `instructions` opcional)
-- `GET /tags` — tags do usuário
-- `GET /plans` — planos ativos
-- `GET /summary-templates` — templates de resumo
+- `POST /api/files/upload` — multipart; retorna `{ url, key, filename, duration }`
+- `POST /api/medias` — cria a mídia e publica na fila de transcrição
+- `GET /api/medias` — lista com filtros (`type`, `status`, `language`, `tags`) e paginação
+- `GET /api/medias/:mediaId` — detalhe (404 quando não encontrada)
+- `POST /api/medias/:mediaId/summary` — publica job de resumo (`prompt` + `instructions` opcional)
+- `GET /api/tags` — tags do usuário
+- `GET /api/plans` — planos ativos
+- `GET /api/summary-templates` — templates de resumo
+- `POST /api/webhooks/stripe` — webhook Stripe (raw body/HMAC; externo: `/echo/api/webhooks/stripe`)
+- `GET /api/health` — status das dependências
 
-`POST /files/upload` **não** cria mídia. O fluxo esperado é:
+`POST /api/files/upload` **não** cria mídia. O fluxo esperado é:
 
-1. `POST /files/upload` → `{ url, key, filename, duration }`
-2. `POST /medias` com `url`, `storageKey` (o `key`), `filename`, `duration`, `type`, `language`
+1. `POST /api/files/upload` → `{ url, key, filename, duration }`
+2. `POST /api/medias` com `url`, `storageKey` (o `key`), `filename`, `duration`, `type`, `language`
 
 ## Schema do banco
 

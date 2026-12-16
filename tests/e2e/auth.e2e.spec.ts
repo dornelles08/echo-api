@@ -77,7 +77,7 @@ describe("POST /api/auth/sign-in/email", () => {
   });
 });
 
-describe("GET /me", () => {
+describe("GET /api/me", () => {
   const app = useTestApp();
 
   it("returns the profile for an authenticated user", async () => {
@@ -85,7 +85,7 @@ describe("GET /me", () => {
 
     const response = await app.inject({
       method: "GET",
-      url: "/me",
+      url: "/api/me",
       headers: { authorization: `Bearer ${user.token}` },
     });
 
@@ -96,7 +96,7 @@ describe("GET /me", () => {
   it("returns 401 without a token", async () => {
     const response = await app.inject({
       method: "GET",
-      url: "/me",
+      url: "/api/me",
     });
 
     expect(response.statusCode).toBe(401);

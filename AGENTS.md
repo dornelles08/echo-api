@@ -112,7 +112,7 @@ Transições são feitas pelo worker (transcrição/resumo) e pela API (ao solic
 
 ### Health
 
-- `GET /health` → `checkHealth()` (status das dependências).
+- `GET /api/health` → `checkHealth()` (status das dependências). Todas as rotas HTTP ficam sob o prefixo `/api` (contexto encapsulado em `src/app.ts`).
 
 ### Cron
 
@@ -124,7 +124,7 @@ Transições são feitas pelo worker (transcrição/resumo) e pela API (ao solic
 
 ### Webhooks Stripe (Fase 4)
 
-- Rota: `src/infra/http/routes/stripe-webhook.route.ts` (`POST /webhooks/stripe`, `rateLimit: false`, raw body para HMAC).
+- Rota: `src/infra/http/routes/stripe-webhook.route.ts` (`POST /api/webhooks/stripe`, `rateLimit: false`, raw body para HMAC). URL externa no homelab: `https://<host>/echo/api/webhooks/stripe`.
 - Persiste/deduplica eventos em `billing_webhook_events` **antes** de processar; responde 2xx rápido.
 - Dispatcher: `src/infra/stripe/event-handlers.ts` (`EventDispatcher` roteia `event.type` para handlers isolados).
 - Handlers: `src/domain/billing/webhooks/` (checkout, subscription, invoice).
@@ -184,7 +184,7 @@ Hooks (husky): pre-commit `lint`+`typecheck`; pre-push `test`.
 
 - Não importar `infra` em `domain`.
 - Não rodar migrations no worker/web.
-- Não criar mídia no upload (upload só armazena; criação é `POST /medias`).
+- Não criar mídia no upload (upload só armazena; criação é `POST /api/medias`).
 - Não reverter minutos no delete.
 - Não expor stack trace em produção (handleError já trata).
 - Não logar body (credenciais).

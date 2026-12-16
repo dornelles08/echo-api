@@ -49,7 +49,7 @@ export async function registerAndLogin(
 export async function getProfile(app: TestApp, token: string) {
   const response = await app.inject({
     method: "GET",
-    url: "/me",
+    url: "/api/me",
     headers: { authorization: `Bearer ${token}` },
   });
 
