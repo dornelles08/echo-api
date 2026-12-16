@@ -316,7 +316,7 @@ describe("GET /api/medias", () => {
   it("returns 400 for page=0 and perPage=0", async () => {
     const user = await registerAndLogin(app);
 
-    for (const url of ["/medias?page=0", "/medias?perPage=0", "/medias?perPage=101"]) {
+    for (const url of ["/api/medias?page=0", "/api/medias?perPage=0", "/api/medias?perPage=101"]) {
       const response = await app.inject({
         method: "GET",
         url,
