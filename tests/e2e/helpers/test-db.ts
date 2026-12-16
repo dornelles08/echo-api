@@ -1,6 +1,6 @@
 import postgres from "postgres";
 
-import { plansSeed } from "../../../src/infra/database/drizzle/seeds/plans";
+import { seedPlans } from "../../../src/infra/database/drizzle/seeds/seed-plans";
 import { summaryTemplatesSeed } from "../../../src/infra/database/drizzle/seeds/summary-templates";
 
 /**
@@ -27,23 +27,7 @@ export async function resetTestDb(): Promise<void> {
 
   await sql`TRUNCATE TABLE medias, usage_counters, users, summary_templates, plans, revoked_refresh_tokens RESTART IDENTITY CASCADE`;
 
-  for (const plan of plansSeed) {
-    await sql`
-      INSERT INTO plans (
-        code, name, description, price, price_cents, currency, billing_interval,
-        monthly_minutes_limit, allow_video_upload,
-        audio_retention_days, video_retention_days, max_summary_attempts_per_media,
-        is_active
-      )
-      VALUES (
-        ${plan.code}, ${plan.name}, ${plan.description}, ${plan.price}, ${plan.priceCents},
-        ${plan.currency}, ${plan.billingInterval}, ${plan.monthlyMinutesLimit},
-        ${plan.allowVideoUpload}, ${plan.audioRetentionDays}, ${plan.videoRetentionDays},
-        ${plan.maxSummaryAttemptsPerMedia}, ${plan.isActive}
-      )
-      ON CONFLICT (code) DO NOTHING
-    `;
-  }
+  await seedPlans(sql);
 
   for (const template of summaryTemplatesSeed) {
     await sql`

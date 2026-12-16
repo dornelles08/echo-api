@@ -71,6 +71,19 @@ pnpm db:migrate
 pnpm db:seed
 ```
 
+O seed é idempotente e a definição em `src/infra/database/drizzle/seeds/plans.ts`
+é a fonte da verdade dos planos: rodar de novo cria os ausentes e atualiza os
+divergentes (preservando `id` e IDs da Stripe). Depois, sincronize com a Stripe
+(`STRIPE_SECRET_KEY` test/live conforme o ambiente):
+
+```bash
+pnpm billing:sync-prices
+```
+
+No homelab, o deploy (`.github/workflows/deploy.yml`) executa as três etapas
+nesta ordem — migrations → seed → sync Stripe — antes de subir a nova imagem;
+se qualquer uma falhar, o deploy é reprovado e a versão atual continua no ar.
+
 Rodar em desenvolvimento:
 
 ```bash
@@ -201,6 +214,7 @@ Para pular os hooks pontualmente (não recomendado): `git commit --no-verify` / 
 | `pnpm db:push` | sincroniza schema sem migration (apenas dev) |
 | `pnpm db:studio` | Drizzle Studio |
 | `pnpm db:seed` | popula planos e templates de resumo |
+| `pnpm billing:sync-prices` | sincroniza planos do banco com Stripe (Product `Echo <Plano>`/Price); `-- --dry-run` só inspeciona |
 
 ## Variáveis de ambiente
 

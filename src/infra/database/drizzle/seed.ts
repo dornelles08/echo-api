@@ -1,42 +1,21 @@
 import { pgClient } from ".";
-import { plansSeed } from "./seeds/plans";
+import { seedPlans } from "./seeds/seed-plans";
 import { summaryTemplatesSeed } from "./seeds/summary-templates";
 
+/**
+ * Seed idempotente: planos (fonte da verdade em `seeds/plans.ts`) e templates
+ * de resumo. Usa `DATABASE_URL` do ambiente (via `pgClient`/`env`) — nenhuma
+ * conexão fixa. Rodar após as migrations: `pnpm db:migrate && pnpm db:seed`.
+ */
 async function seed() {
   console.log("Seeding plans...");
-
-  for (const plan of plansSeed) {
-    await pgClient`
-      INSERT INTO plans (
-        code, name, description, price, price_cents, currency, billing_interval,
-        monthly_minutes_limit, allow_video_upload,
-        audio_retention_days, video_retention_days, max_summary_attempts_per_media, is_active
-      )
-      VALUES (
-        ${plan.code}, ${plan.name}, ${plan.description}, ${plan.price}, ${plan.priceCents},
-        ${plan.currency}, ${plan.billingInterval}, ${plan.monthlyMinutesLimit},
-        ${plan.allowVideoUpload}, ${plan.audioRetentionDays}, ${plan.videoRetentionDays},
-        ${plan.maxSummaryAttemptsPerMedia}, ${plan.isActive}
-      )
-      ON CONFLICT (code) DO UPDATE SET
-        name = EXCLUDED.name,
-        description = EXCLUDED.description,
-        price = EXCLUDED.price,
-        price_cents = EXCLUDED.price_cents,
-        currency = EXCLUDED.currency,
-        billing_interval = EXCLUDED.billing_interval,
-        monthly_minutes_limit = EXCLUDED.monthly_minutes_limit,
-        allow_video_upload = EXCLUDED.allow_video_upload,
-        audio_retention_days = EXCLUDED.audio_retention_days,
-        video_retention_days = EXCLUDED.video_retention_days,
-        max_summary_attempts_per_media = EXCLUDED.max_summary_attempts_per_media,
-        is_active = EXCLUDED.is_active,
-        updated_at = now()
-    `;
+  const results = await seedPlans(pgClient);
+  for (const result of results) {
+    const suffix = result.adoptedByName ? " (linha legada adotada por nome)" : "";
+    console.log(`  ${result.code}: ${result.outcome}${suffix}`);
   }
 
   console.log("Seeding summary templates...");
-
   for (const template of summaryTemplatesSeed) {
     await pgClient`
       INSERT INTO summary_templates (label, description, prompt)
@@ -46,7 +25,7 @@ async function seed() {
   }
 
   console.log(
-    `Seeded ${plansSeed.length} plans and ${summaryTemplatesSeed.length} summary templates.`,
+    `Seeded ${results.length} plans and ${summaryTemplatesSeed.length} summary templates.`,
   );
 }
 
