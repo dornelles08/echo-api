@@ -1,0 +1,28 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: echo-api:latest
+    container_name: echo-api
+    env_file:
+      - /home/github-runner/deploy/echo/echo-api/.env
+    expose:
+      - "3333"
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3333
+      DATABASE_POOL_SIZE: 10
+      JWT_EXPIRES_IN: 1h
+      JWT_REFRESH_EXPIRES_IN: 7d
+      STORAGE_TYPE: s3
+      CLEANUP_EXPIRED_FILES_CRON: "0 3 * * *"
+      BILLING_TOLERANCE_CRON: "0 4 * * *"
+      BILLING_RECONCILIATION_CRON: "0 * * * *"
+    networks:
+      - homelab-network
+
+networks:
+  homelab-network:
+    external: true

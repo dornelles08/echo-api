@@ -1,0 +1,86 @@
+name: Deploy echo-api
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy Homelab
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main')
+
+    runs-on: [self-hosted, linux, x64, homelab, rumo]
+    timeout-minutes: 15
+    environment: production
+
+    steps:
+      - name: Checkout commit aprovado
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Conferir commit
+        env:
+          EXPECTED_COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          ACTUAL_COMMIT=$(git rev-parse HEAD)
+
+          if [ "$ACTUAL_COMMIT" != "$EXPECTED_COMMIT" ]; then
+            echo "Commit diferente do esperado." >&2
+            exit 1
+          fi
+
+      - name: Validar Compose
+        run: docker compose -f docker-compose.prod.yml config --quiet
+
+      - name: Construir imagem
+        run: docker compose -f docker-compose.prod.yml build api
+
+      # Ordem obrigatória: migrations → seed de planos → sync Stripe → subir.
+      # Os one-offs reutilizam o env_file e a rede do serviço `api`
+      # (DATABASE_URL, STRIPE_SECRET_KEY do .env do homelab). Sem
+      # `continue-on-error`: se qualquer etapa falhar, o job falha e a
+      # versão antiga continua no ar, sem promover a nova imagem.
+      - name: Executar migrations
+        run: docker compose -f docker-compose.prod.yml run --rm api ./node_modules/.bin/drizzle-kit migrate
+
+      - name: Seed de planos
+        run: docker compose -f docker-compose.prod.yml run --rm api ./node_modules/.bin/tsx src/infra/database/drizzle/seed.ts
+
+      - name: Sincronizar planos com a Stripe
+        run: docker compose -f docker-compose.prod.yml run --rm api ./node_modules/.bin/tsx scripts/stripe-sync-prices.ts
+
+      - name: Atualizar api
+        run: docker compose -f docker-compose.prod.yml up -d --no-build --remove-orphans api
+
+      - name: Verificar API no ar
+        run: |
+          # Todas as rotas vivem sob /api; health é GET /api/health.
+          for attempt in $(seq 1 15); do
+            if docker compose -f docker-compose.prod.yml exec -T api \
+                 sh -c 'wget -qO- http://127.0.0.1:3333/api/health' \
+                 >/dev/null 2>&1; then
+              echo "API respondendo no endpoint de health."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "API não respondeu no endpoint de health após a atualização." >&2
+          docker compose -f docker-compose.prod.yml ps api
+          exit 1

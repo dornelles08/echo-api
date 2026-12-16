@@ -7,31 +7,29 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "24"
 
 jobs:
-  ci:
-    name: Lint, typecheck, test and build
+  quality:
+    name: Quality
     runs-on: ubuntu-latest
-    # Postgres descartável usado apenas pelos testes e2e (schema por arquivo).
-    # O teste e2e nunca toca em bancos de dev/prod.
-    services:
-      postgres-e2e:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: echo
-          POSTGRES_PASSWORD: echo
-          POSTGRES_DB: echo_e2e
-        ports:
-          - 5433:5432
-        options: >-
-          --health-cmd "pg_isready -U echo -d echo_e2e"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+    timeout-minutes: 15
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/echo_ci
+      BETTER_AUTH_SECRET: ci-only-secret-with-at-least-32-characters
+      BETTER_AUTH_URL: http://127.0.0.1:3333
+      STORAGE_TYPE: local
+      UPLOAD_DIR: /tmp/uploads
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -39,7 +37,7 @@ jobs:
           version: 9.15.2
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
@@ -48,7 +46,6 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install ffmpeg
-        # A app depende de ffprobe (como o Dockerfile de produção, `apk add ffmpeg`).
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
@@ -59,8 +56,70 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Test
-        run: pnpm test
+      - name: Test (unit)
+        run: pnpm test:unit
 
       - name: Build
         run: pnpm build
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: echo_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d echo_e2e"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      E2E_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/echo_e2e
+      NODE_ENV: test
+      BETTER_AUTH_SECRET: ci-only-secret-with-at-least-32-characters
+      BETTER_AUTH_URL: http://127.0.0.1:3333
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+      STORAGE_TYPE: local
+      UPLOAD_DIR: /tmp/uploads
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Testes e2e
+        run: pnpm test:e2e
