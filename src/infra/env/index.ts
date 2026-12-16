@@ -51,8 +51,11 @@ const envSchema = z.object({
 
   SENTRY_DSN: z.string().default(""),
   SENTRY_DSN_API: z.string().default(""),
-  LOKI_URL: z.string().default("http://localhost:3100"),
-  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+  LOKI_URL: z.string().optional(),
+  LOG_LEVEL: z
+    .enum(["fatal", "error", "warn", "info", "debug", "trace"])
+    .optional()
+    .default("info"),
 
   // Cron pattern for the expired media files cleanup job (node-cron).
   // Set to "disabled" to turn the job off.
