@@ -25,7 +25,7 @@ jobs:
        github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.head_branch == 'main')
 
-    runs-on: [self-hosted, linux, x64, homelab, rumo]
+    runs-on: [self-hosted, linux, x64, homelab, echo]
     timeout-minutes: 15
     environment: production
 
